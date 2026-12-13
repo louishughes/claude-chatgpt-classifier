@@ -720,6 +720,43 @@ class RichNote:
     meta: dict[str, object]
 
 
+def tag_text(label: str) -> str | None:
+    """An approved term's label as an Obsidian tag, or None if nothing usable is left.
+
+    Obsidian tags can't hold spaces or most punctuation, and a tag that is
+    only digits isn't a tag at all. So "Home and garden" becomes
+    "Home-and-garden". The label's own capitals are kept: Obsidian matches
+    tags ignoring case, and readers see the term as the vocabulary spells it.
+    """
+    tag = re.sub(r"[^\w/-]+", "-", label.strip()).strip("-/")
+    return tag if tag and not tag.isdigit() else None
+
+
+def approved_tags(
+    labels: ChatLabels, keywords: ChatKeywords | None, taxonomy: TaxonomySnapshot | None
+) -> list[str]:
+    """The note's front-matter tags: approved vocabulary terms only (restart ticket 6).
+
+    Before this, tags came only from *topic* labels, and the published
+    vocabulary (tax-1) has no topic terms, so all 40 gold notes had
+    ``tags: []``. A chat's settled category and subcategory are approved
+    terms too, so they lead the list, then topic labels, then any digest
+    topic that names an approved term. Candidates never become tags: a
+    phrase must resolve to a term in the frozen taxonomy snapshot.
+    """
+    if taxonomy is None:
+        return []
+    names = [labels.category, labels.subcategory, *labels.tags]
+    for topic in keywords.topics if keywords else ():
+        if topic.status is MatchStatus.MATCHED and topic.term_id:
+            try:
+                names.append(taxonomy.term(topic.term_id).label)
+            except UnknownTermError:
+                continue  # not in this frozen version: stays a candidate
+    tags = (tag_text(n) for n in names if n)
+    return list(dict.fromkeys(t for t in tags if t))
+
+
 def _keyword_lines(
     digest: ConversationDigest | None, keywords: ChatKeywords | None, citer: Citer
 ) -> list[str]:
@@ -1055,7 +1092,7 @@ def rich_conversation_note(
         "subcategory": labels.subcategory,
         "activity": list((labels.facets or {}).get("activity", [])),
         "output": list((labels.facets or {}).get("output", [])),
-        "tags": list(labels.tags),
+        "tags": approved_tags(labels, keywords, taxonomy),
         "project": labels.project,
         "related": related_notes,
         "transcript": f"[[{stem}]]",
