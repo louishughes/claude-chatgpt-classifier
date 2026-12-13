@@ -1,0 +1,72 @@
+# Scorecard results (counts only)
+
+Rubric: [`SCORECARD.md`](SCORECARD.md), frozen in restart ticket 5. Every run
+scores the **same 25 chats**. The sample file stays private on Louis's PC
+(`private/scorecard/sample.json`). Its SHA-256 is:
+
+`f6de96f6b01515e294ae6900def091827c72128c04d7d583d9b46ec2a443c3b5`
+
+If that hash changes, the sample moved and the runs are no longer comparable.
+
+## Runs
+
+| Run | Date (UTC) | Code | Notes rendered | Scorer(s) |
+|---|---|---|---|---|
+| baseline | 2026-12-13 | `main` at 2241024 | 25 of 25, stored digests, tax-1, no model calls | two separate Claude subagents (A, B), Opus 5.5, on Louis's subscription |
+| t6 | 2026-12-13 | ticket 6 branch at be17469 | 25 of 25 (plus the other 25 gold chats for the tag count) | one fresh Claude subagent (A), Opus 5.5 |
+
+No scorer wrote the notes, the digests or the references, and none saw
+another scorer's scores. The references are the existing independent ones
+(gold-40-tax-1 and pass 1), unchanged. The scorers are the same model family
+as the engine's digest step, not a different model: a known limit.
+
+## Results over 25 notes
+
+| # | Line | Bar | baseline A | baseline B | t6 A |
+|---|---|---|---|---|---|
+| 1 | Decisions found, strict | — | 9/43 | 9/43 | 9/43 |
+| 1 | Decisions found, proposal = idea | ≥ 80% | 12/43 (28%) ✗ | 9/43 (21%) ✗ | 13/43 (30%) ✗ |
+| 1 | Decisions invented | ≤ 1 per 10 chats | 1 (0.4) ✓ | 1 (0.4) ✓ | 1 (0.4) ✓ |
+| 2 | Open questions found | ≥ 70% | 8/17 (47%) ✗ | 8/17 (47%) ✗ | 9/17 (53%) ✗ |
+| 2 | Open questions real | ≥ 50% | 20/41 (49%) ✗ | 25/41 (61%) ✓ | 15/41 (37%) ✗ |
+| 3 | Status right | ≥ 80% | 10/25 (40%) ✗ | 10/25 (40%) ✗ | 10/25 (40%) ✗ |
+| 4 | Top-level category right | ≥ 85% | 24/24 ✓ (1 unclassified) | 24/24 ✓ (1 unclassified) | 24/24 ✓ (1 unclassified) |
+| 5 | Unsupported claims | ≤ 2 per 10 notes | 7 (2.8) ✗ | 8 (3.2) ✗ | 4 (1.6) ✓ |
+| 6 | Approved tags present (by code) | 100% | 0/24 ✗ | 0/24 ✗ | 24/24 ✓ |
+
+**Lines meeting their bar:** baseline 1 of 6 (category). t6 3 of 6
+(category, unsupported claims, tags).
+
+### Also reported (no bar)
+
+| | baseline A | baseline B | t6 A |
+|---|---|---|---|
+| Summary score | 41/50 | 43/50 | 42/50 |
+| Key points covered | 90/120 | 93/120 | 91/120 |
+| Noise lines | 33 | 29 | 32 |
+| Readability | 43/50 | 42/50 | 41/50 |
+| Unclassified notes | 1 | 1 | 1 |
+| Reference doubts | 0 | 0 | 0 |
+
+### Gold 40 tag count (by code, ticket 6 finish line)
+
+- Before: 0 of 40 notes had tags (last stored render, gold-40-tax-1-v4).
+- After (t6): 37 of 40 have tags. All 37 notes with a settled category carry
+  an approved tag. The other 3 are unclassified and have none.
+
+## Reading the results
+
+- **Scorer disagreement.** The two baseline scorers agreed exactly on status
+  and category, and differed by up to 3 decisions, 5 "real" open questions
+  and 1 unsupported claim. Ticket 6 changes only tags, so its moves on those
+  lines are within that disagreement: no line got worse beyond scorer noise.
+  Unsupported claims at t6 (4) is below both baseline scorers, but that is
+  also likely noise, not a gain.
+- **Open questions real** sits within scorer disagreement of its bar (49% vs
+  61% at baseline). Per the rubric, re-scores of this line use two scorers.
+- **Biggest gaps for ticket 7:** decisions found (≈ 28% vs 80%), status
+  (40% vs 80%), open questions found (≈ 50% vs 70%).
+- **Process note.** In the baseline run both scorers wrote helper scripts to
+  the same temporary folder, and one of B's scripts ran once during A's run.
+  A rebuilt its own copy and re-wrote its output; no chat has identical
+  scores in A and B. Later scorers each get their own private folder.

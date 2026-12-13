@@ -20,12 +20,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from knowledge_engine.classification.store import record_review
+from knowledge_engine.documents.keywords import ChatKeywords, TopicCandidate
 from knowledge_engine.documents.rich_note import (
     BUDGET_MAX,
+    ChatLabels,
+    approved_tags,
     body_budget,
     body_of,
     meta_path,
     rich_conversation_note,
+    tag_text,
     write_rich_note,
 )
 from knowledge_engine.extraction import actions, decisions, entities, preferences
@@ -39,6 +43,7 @@ from knowledge_engine.rendering.markdown import Callout, render_note
 from knowledge_engine.rendering.transcript import load_conversation, write_transcript
 from knowledge_engine.segmentation.overrides import load_segments
 from knowledge_engine.settings import Settings
+from knowledge_engine.taxonomy.aliases import MatchStatus
 from knowledge_engine.taxonomy.registry import (
     Dimension,
     TaxonomyRegistry,
@@ -286,7 +291,7 @@ def test_card_and_front_matter_carry_the_rolled_up_labels(world: World) -> None:
     assert props["category"] == "Home and garden"
     assert props["subcategory"] == "Raised beds"
     assert props["activity"] == ["Advice"]
-    assert props["tags"] == ["Timber"]
+    assert props["tags"] == ["Home-and-garden", "Raised-beds", "Timber"]
     assert props["taxonomy_version"] == "tax-1"
     assert props["generator"] == "note-001-v2"
     text = render_note(note.model)
@@ -361,3 +366,45 @@ def test_cli_template_v2_prints_no_title_and_no_ellipsis(
     assert shown.isascii() and shown.startswith("Knowledge/... (conv-")
     [note] = list((vault / "Knowledge").glob("*.md"))
     assert "generator: note-001-v2" in note.read_text(encoding="utf-8")
+
+
+# ------------------------------------------------- approved tags (restart ticket 6)
+
+
+@pytest.mark.parametrize(
+    ("label", "tag"),
+    [
+        ("Home and garden", "Home-and-garden"),
+        ("  C++ / tooling ", "C-/-tooling"),
+        ("AI/ML", "AI/ML"),
+        ("2024", None),
+        ("!!!", None),
+    ],
+)
+def test_tag_text_makes_obsidian_safe_tags(label: str, tag: str | None) -> None:
+    assert tag_text(label) == tag
+
+
+def test_approved_tags_need_a_taxonomy_and_skip_candidates(world: World) -> None:
+    labels = ChatLabels(category="Home and garden", subcategory="Raised beds", tags=("Timber",))
+    timber = next(t for t in world.taxonomy.terms if t.label == "Timber")
+    keywords = ChatKeywords(
+        conversation_id="c",
+        keywords=(),
+        excluded=(),
+        topics=(
+            # Matched to an approved term: becomes a tag (once, deduplicated).
+            TopicCandidate("timber", MatchStatus.MATCHED, timber.term_id),
+            # A candidate phrase never becomes a tag.
+            TopicCandidate("compost", MatchStatus.UNMATCHED),
+            # A term outside this frozen snapshot is skipped, not an error.
+            TopicCandidate("ghost", MatchStatus.MATCHED, "term_not_in_snapshot"),
+        ),
+    )
+    assert approved_tags(labels, keywords, None) == []
+    assert approved_tags(labels, keywords, world.taxonomy) == [
+        "Home-and-garden",
+        "Raised-beds",
+        "Timber",
+    ]
+    assert approved_tags(ChatLabels(), None, world.taxonomy) == []

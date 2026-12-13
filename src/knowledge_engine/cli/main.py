@@ -1114,6 +1114,9 @@ def _digest(settings: Settings, args: argparse.Namespace) -> CommandResult:
                 keywords = (
                     workspace_keywords(
                         session,
+                        # Without the taxonomy, an approved term could only ever
+                        # show as a "candidate" (claims check, finding 2).
+                        taxonomy=taxonomy,
                         topics={
                             cid: [t.text for t in outcome.digest.topics]
                             for cid, outcome in zip(ids, outcomes, strict=True)
