@@ -1,5 +1,7 @@
 # Handoff After Specification Audit
 
+> **Historical (2026-12-13).** These were the instructions for the October 2026 spec audit, which is finished. Current instructions: `CLAUDE.md`, `AGENTS.md`, `README.md` and `STATUS.md`. Kept unchanged below as a record.
+
 **Date:** 2026-10-27 · **Session type:** documentation-only audit (Gate 0) · **Baseline:** `main` at `103bcb3` · **Branch:** `claude/project-thread-bk4540` · **State:** awaiting product-owner approval. **No application code exists.**
 
 ## 1. What changed
