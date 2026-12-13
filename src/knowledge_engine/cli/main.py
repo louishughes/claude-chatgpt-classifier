@@ -399,92 +399,6 @@ def _import(settings: Settings, args: argparse.Namespace) -> CommandResult:
     )
 
 
-def _watch(settings: Settings, args: argparse.Namespace) -> CommandResult:
-    """Import exports as they land in a folder, once each (INT-003)."""
-    import time
-
-    from sqlalchemy.orm import Session
-
-    from knowledge_engine.importer import import_source
-    from knowledge_engine.importer.failures import describe_failure
-    from knowledge_engine.importer.report import ImportReport
-    from knowledge_engine.importer.watch import FolderWatcher, TickReport, WatchError
-    from knowledge_engine.infrastructure.db import create_sqlite_engine, database_path
-
-    def importer(source: Path) -> ImportReport:
-        account = args.account or settings.account_for(source)
-        return import_source(source, account, settings=settings, full_export=not args.partial)
-
-    def describe(error: BaseException) -> str | None:
-        failure = describe_failure(error) if isinstance(error, Exception) else None
-        return failure.code if failure else None
-
-    stages = {}
-    if args.vault is not None:
-        vault: Path = args.vault
-
-        def sync() -> dict[str, int]:
-            from knowledge_engine.documents.vault import sync_vault
-
-            engine = create_sqlite_engine(database_path(settings))
-            try:
-                with Session(engine) as session:
-                    return sync_vault(session, vault, settings.workspace_root / "archive").counts()
-            finally:
-                engine.dispose()
-
-        stages["vault"] = sync
-    try:
-        watcher = FolderWatcher(
-            settings, args.folder, importer, settle_s=args.settle, stages=stages, describe=describe
-        )
-    except WatchError as error:
-        return CommandResult("watch", ExitCode.USAGE, message=str(error), error_code="bad_folder")
-
-    total = TickReport()
-
-    def add(tick: TickReport) -> None:
-        total.unchanged, total.waiting = tick.unchanged, tick.waiting
-        total.same_contents += tick.same_contents
-        total.imported += tick.imported
-        total.changed_revisions += tick.changed_revisions
-        for code, count in tick.failed.items():
-            total.failed[code] = total.failed.get(code, 0) + count
-        total.stages.update(tick.stages)
-
-    add(watcher.tick())
-    if args.once:
-        # One pass still needs two looks, so a half-copied export waits.
-        time.sleep(args.settle)
-        add(watcher.tick())
-    else:
-        try:
-            while True:
-                time.sleep(args.interval)
-                tick = watcher.tick()
-                add(tick)
-                if tick.busy and not args.json:
-                    print(  # noqa: T201 - progress for a long-running command
-                        f"imported {len(tick.imported)}, unchanged contents "
-                        f"{tick.same_contents}, failed {sum(tick.failed.values())}",
-                        flush=True,
-                    )
-        except KeyboardInterrupt:
-            pass
-    data = total.to_dict()
-    return CommandResult(
-        "watch",
-        ExitCode.ERROR if total.failed else ExitCode.OK,
-        data=data,
-        message=(
-            f"{data['imported']} imported, {total.unchanged} unchanged, "
-            f"{total.same_contents} same contents, {total.waiting} still changing, "
-            f"{sum(total.failed.values())} failed"
-        ),
-        error_code="import_failed" if total.failed else None,
-    )
-
-
 def _transcript_add(settings: Settings, args: argparse.Namespace) -> CommandResult:
     """Attach a user-supplied transcript to a linked video (YTB-002)."""
     from sqlalchemy.orm import Session
@@ -541,56 +455,6 @@ def _transcript_add(settings: Settings, args: argparse.Namespace) -> CommandResu
     finally:
         engine.dispose()
     return CommandResult("transcript add", data=data, message="Transcript attached")
-
-
-def _transcript_fetch(settings: Settings, args: argparse.Namespace) -> CommandResult:
-    """Ask the YouTube Data API for a video's captions, if allowed (INT-002)."""
-    from sqlalchemy.orm import Session
-
-    from knowledge_engine.infrastructure.db import create_sqlite_engine, database_path
-    from knowledge_engine.ingestion.transcripts import TranscriptTooLargeError
-    from knowledge_engine.links.video_transcripts import UnknownVideoError, request_transcript
-    from knowledge_engine.links.youtube_captions import YouTubeCaptionsProvider
-
-    name = "transcript fetch"
-    db = database_path(settings)
-    if not db.exists():
-        return CommandResult(
-            name, ExitCode.ERROR, message="no imports yet", error_code="no_imports"
-        )
-    if settings.youtube_access_token is None:
-        return CommandResult(
-            name,
-            ExitCode.USAGE,
-            message="set KE_YOUTUBE_ACCESS_TOKEN (an OAuth token for your YouTube account) first",
-            error_code="no_token",
-        )
-    provider = YouTubeCaptionsProvider(settings.youtube_access_token, language=args.language)
-    engine = create_sqlite_engine(db)
-    try:
-        with Session(engine) as session, session.begin():
-            try:
-                row = request_transcript(session, settings, args.video, provider)
-            except UnknownVideoError:
-                return CommandResult(
-                    name,
-                    ExitCode.ERROR,
-                    message="that video isn't linked in any imported chat",
-                    error_code="unknown_video",
-                )
-            except TranscriptTooLargeError:
-                return CommandResult(
-                    name,
-                    ExitCode.ERROR,
-                    message="the captions are over the size limit",
-                    error_code="too_large",
-                )
-            data = {"status": row.status, "reason": row.last_error, "attempts": row.attempts}
-            if row.transcript_id:
-                data |= _transcript_data(session, row.transcript_id)
-    finally:
-        engine.dispose()
-    return CommandResult(name, data=data, message=f"transcript: {data['status']}")
 
 
 def _transcript_status(settings: Settings, args: argparse.Namespace) -> CommandResult:
@@ -1177,120 +1041,6 @@ def _file_read(settings: Settings, args: argparse.Namespace) -> CommandResult:
         message=f"{document.format}: {len(document.blocks)} block(s), "
         f"{len(document.warnings)} warning(s)",
     )
-
-
-def _tenant(settings: Settings, args: argparse.Namespace) -> CommandResult:
-    """Create and list separate workspaces for the API (PROD-003)."""
-    from knowledge_engine.access.accounts import AccessError
-    from knowledge_engine.access.tenants import (
-        TenantError,
-        create_tenant,
-        delete_tenant,
-        list_tenants,
-        tenant_inbox,
-    )
-
-    name = f"tenant {args.tenant_command}"
-    try:
-        if args.tenant_command == "delete":
-            removed = delete_tenant(settings, args.name, args.confirm)
-            return CommandResult(
-                name, data={"removed": removed}, message=f"deleted workspace {args.name}"
-            )
-        if args.tenant_command == "list":
-            names = list_tenants(settings)
-            return CommandResult(
-                name, data={"workspaces": names}, message=f"{len(names)} workspace(s)"
-            )
-        token = create_tenant(settings, args.name, args.owner)
-    except (TenantError, AccessError) as error:
-        return CommandResult(name, ExitCode.USAGE, message=str(error), error_code="refused")
-    return CommandResult(
-        name,
-        data={"workspace": args.name, "owner": args.owner, "token": token},
-        message=(
-            f"created workspace {args.name}; put exports in {tenant_inbox(settings, args.name)}; "
-            f"{args.owner}'s API token (shown once, keep it secret)"
-        ),
-    )
-
-
-def _access(settings: Settings, args: argparse.Namespace) -> CommandResult:
-    """Accounts, API tokens and workspace roles (PROD-002)."""
-    from sqlalchemy.orm import Session
-
-    from knowledge_engine.access import accounts as acc
-    from knowledge_engine.access.policy import AccountKind, Role
-    from knowledge_engine.infrastructure.db import create_sqlite_engine, database_path
-    from knowledge_engine.infrastructure.migrations import upgrade_to_head
-    from knowledge_engine.infrastructure.upgrade import SchemaMismatchError, require_current
-
-    name = f"access {args.access_command}"
-    engine = create_sqlite_engine(database_path(settings))
-    try:
-        try:
-            require_current(engine)
-        except SchemaMismatchError as error:
-            return CommandResult(name, ExitCode.ERROR, message=str(error), error_code="schema")
-        upgrade_to_head(engine)  # a brand-new workspace; a current one is left as is
-        with Session(engine) as session:
-            command = args.access_command
-            data: dict[str, Any]
-            if command == "list":
-                rows = acc.members(session)
-                return CommandResult(
-                    name, data={"accounts": rows}, message=f"{len(rows)} account(s)"
-                )
-            if command == "log":
-                events = acc.authz_log(session, args.limit)
-                return CommandResult(
-                    name, data={"events": events}, message=f"{len(events)} event(s)"
-                )
-            try:
-                if command == "add":
-                    kind = AccountKind.SERVICE if args.service else AccountKind.PERSON
-                    acc.add_account(session, args.name, kind)
-                    data, message = (
-                        {"name": args.name, "kind": kind.value},
-                        (
-                            f"added {kind.value} account {args.name}; API checking is now on "
-                            f"(give it a role: ke access grant {args.name} <role>)"
-                        ),
-                    )
-                elif command == "token":
-                    token = acc.issue_token(session, args.name)
-                    data = {"name": args.name, "token": token}
-                    message = f"API token for {args.name} (shown once, keep it secret)"
-                elif command == "rotate":
-                    token = acc.rotate_token(session, args.name)
-                    data = {"name": args.name, "token": token}
-                    message = f"old tokens revoked; new API token for {args.name} (shown once)"
-                elif command == "delete":
-                    if args.confirm != args.name:
-                        raise acc.AccessError("repeat the account name with --confirm")
-                    short = acc.delete_account(session, args.name, by="cli")
-                    data = {"deleted": short}
-                    message = f"account erased; the log now shows it as deleted-{short}"
-                elif command == "revoke":
-                    count = acc.revoke_tokens(session, args.name)
-                    data, message = {"revoked": count}, f"revoked {count} token(s)"
-                elif command == "disable":
-                    acc.disable_account(session, args.name)
-                    data, message = {"name": args.name}, f"{args.name} can no longer log in"
-                elif command == "grant":
-                    acc.grant(session, args.name, args.workspace, Role(args.role), by="cli")
-                    data = {"name": args.name, "role": args.role, "workspace": args.workspace}
-                    message = f"{args.name} is now {args.role} in {args.workspace}"
-                else:  # remove
-                    removed = acc.remove_member(session, args.name, args.workspace, by="cli")
-                    data = {"removed": removed}
-                    message = f"{args.name} removed" if removed else f"{args.name} wasn't a member"
-            except acc.AccessError as error:
-                return CommandResult(name, ExitCode.USAGE, message=str(error), error_code="refused")
-            session.commit()
-            return CommandResult(name, data=data, message=message)
-    finally:
-        engine.dispose()
 
 
 def _digest(settings: Settings, args: argparse.Namespace) -> CommandResult:
@@ -4038,26 +3788,6 @@ def _ui(settings: Settings, args: argparse.Namespace) -> CommandResult:
     return CommandResult("ui", data={"url": url}, message="Stopped the web interface")
 
 
-def _api(settings: Settings, args: argparse.Namespace) -> CommandResult:
-    """Serve the JSON API until Ctrl+C. Listens on 127.0.0.1 only (API-001)."""
-    try:
-        import uvicorn
-
-        from knowledge_engine.api.app import PREFIX, create_app
-    except ImportError:
-        return CommandResult(
-            "api",
-            ExitCode.ERROR,
-            message='the API needs its extra: pip install -e ".[server]"',
-            error_code="missing_dependency",
-        )
-    url = f"http://127.0.0.1:{args.port}{PREFIX}/docs"
-    print(f"Knowledge Engine API at {url} (Ctrl+C to stop)", flush=True)
-    # The host is fixed: the API never listens on the network.
-    uvicorn.run(create_app(settings), host="127.0.0.1", port=args.port, log_level="warning")
-    return CommandResult("api", data={"url": url}, message="Stopped the API")
-
-
 def _inspect(settings: Settings, args: argparse.Namespace) -> CommandResult:
     """Show stored conversations as counts only; optionally write a transcript note."""
     from sqlalchemy import func, select
@@ -4697,13 +4427,6 @@ def build_parser() -> argparse.ArgumentParser:
     attach.add_argument("--source-url", help="where the file came from")
     attach.add_argument("--note", help="a short note on where it came from")
     attach.set_defaults(handler=_transcript_add)
-    fetch_cmd = transcript_commands.add_parser(
-        "fetch",
-        help="ask the YouTube Data API for captions (transcript_fetch on, your own token)",
-    )
-    fetch_cmd.add_argument("video", help="the 11-character YouTube video ID")
-    fetch_cmd.add_argument("--language", help="preferred language tag, e.g. en")
-    fetch_cmd.set_defaults(handler=_transcript_fetch)
     status_cmd = transcript_commands.add_parser("status", help="a video's transcript status")
     status_cmd.add_argument("video", help="the 11-character YouTube video ID")
     status_cmd.set_defaults(handler=_transcript_status)
@@ -4801,54 +4524,6 @@ def build_parser() -> argparse.ArgumentParser:
     gold_commands.add_parser("schema", help="print the golden set JSON Schema").set_defaults(
         handler=_gold_schema
     )
-    access = commands.add_parser("access", help="accounts, API tokens and workspace roles")
-    access_commands = access.add_subparsers(dest="access_command", required=True)
-    access_add = access_commands.add_parser("add", help="add an account (turns API checks on)")
-    access_add.add_argument("name")
-    access_add.add_argument(
-        "--service", action="store_true", help="a program, not a person (viewer/editor only)"
-    )
-    for sub, text in (
-        ("token", "make a new API token (shown once)"),
-        ("revoke", "revoke all of an account's tokens"),
-        ("disable", "stop an account logging in"),
-        ("rotate", "revoke all tokens and make one new one"),
-    ):
-        access_commands.add_parser(sub, help=text).add_argument("name")
-    access_delete = access_commands.add_parser(
-        "delete", help="erase an account, its tokens and roles (the log keeps only an ID)"
-    )
-    access_delete.add_argument("name")
-    access_delete.add_argument("--confirm", required=True, help="the account name again")
-    access_grant = access_commands.add_parser("grant", help="give an account a role")
-    access_grant.add_argument("name")
-    access_grant.add_argument("role", choices=["viewer", "editor", "reviewer", "owner"])
-    access_remove = access_commands.add_parser("remove", help="take an account out of a workspace")
-    access_remove.add_argument("name")
-    for scoped in (access_grant, access_remove):
-        scoped.add_argument(
-            "--workspace", default="default", help="workspace name (default: default)"
-        )
-    access_commands.add_parser("list", help="accounts and their roles (no tokens)")
-    access_log = access_commands.add_parser("log", help="the authorisation log, newest first")
-    access_log.add_argument("--limit", type=int, default=50)
-    access.set_defaults(handler=_access)
-
-    tenant = commands.add_parser(
-        "tenant", help="separate workspaces served by `ke api` (needs tenants_root)"
-    )
-    tenant_commands = tenant.add_subparsers(dest="tenant_command", required=True)
-    tenant_add = tenant_commands.add_parser("add", help="create a workspace and its owner")
-    tenant_add.add_argument("name", help="letters, digits, '-' and '_'")
-    tenant_add.add_argument("--owner", required=True, help="the owner's account name")
-    tenant_commands.add_parser("list", help="created workspaces")
-    tenant_delete = tenant_commands.add_parser(
-        "delete", help="erase a whole workspace and its inbox (cannot be undone)"
-    )
-    tenant_delete.add_argument("name")
-    tenant_delete.add_argument("--confirm", required=True, help="the workspace name again")
-    tenant.set_defaults(handler=_tenant)
-
     purge = commands.add_parser(
         "purge", help="delete whole conversations and everything made from them"
     )
@@ -5325,23 +5000,6 @@ def build_parser() -> argparse.ArgumentParser:
     ui.add_argument("--review", type=Path, help="the answer key's review record")
     ui.set_defaults(handler=_ui)
 
-    api = commands.add_parser("api", help="serve the JSON API (this computer only)")
-    api.add_argument("--port", type=int, default=8766, help="port on 127.0.0.1 (default 8766)")
-    api.set_defaults(handler=_api)
-
-    watch = commands.add_parser(
-        "watch", help="import exports as they land in a folder (once each; only read)"
-    )
-    watch.add_argument("folder", type=Path, help="the folder to watch (e.g. your downloads)")
-    watch.add_argument("--account", metavar="LABEL", help="account label for these exports")
-    watch.add_argument("--partial", action="store_true", help="exports hold only some chats")
-    watch.add_argument("--vault", type=Path, help="also keep this vault up to date")
-    watch.add_argument("--interval", type=float, default=5.0, help="seconds between looks")
-    watch.add_argument(
-        "--settle", type=float, default=3.0, help="seconds an export must stay unchanged"
-    )
-    watch.add_argument("--once", action="store_true", help="look twice, act, then stop")
-    watch.set_defaults(handler=_watch)
     import_doc = commands.add_parser(
         "import-doc", help="import a Markdown or text note (only read; searchable afterwards)"
     )

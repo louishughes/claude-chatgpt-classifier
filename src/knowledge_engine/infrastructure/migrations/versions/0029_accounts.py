@@ -10,8 +10,18 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-from knowledge_engine.access.accounts import AUTHZ_LOG_TRIGGERS
 from knowledge_engine.infrastructure.dialects import run_triggers
+
+# Copied here on 2026-12-13 when the accounts code it came from
+# (access/accounts.py) was deleted (owner decision RS-3). A migration must keep
+# running on old databases, so it can't import code that no longer exists.
+# Migration 0036 drops these tables again.
+AUTHZ_LOG_TRIGGERS = (
+    "CREATE TRIGGER IF NOT EXISTS authz_events_no_update BEFORE UPDATE ON authz_events "
+    "BEGIN SELECT RAISE(ABORT, 'authz_events is an audit log'); END",
+    "CREATE TRIGGER IF NOT EXISTS authz_events_no_delete BEFORE DELETE ON authz_events "
+    "BEGIN SELECT RAISE(ABORT, 'authz_events is an audit log'); END",
+)
 
 revision: str = "0029_accounts"
 down_revision: str | None = "0028_purge_log"

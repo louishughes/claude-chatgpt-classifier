@@ -9,11 +9,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from knowledge_engine.api.app import PREFIX, create_app
 from knowledge_engine.classification.store import record_review
 from knowledge_engine.cli.main import main
 from knowledge_engine.importer.records import ConversationRow
@@ -208,21 +206,3 @@ def test_cli_search_filters(
     assert json.loads(capsys.readouterr().out)["error"]["code"] == "unknown_term"
     assert main(["--json", "search", "garden", "--since", "01/02/2024"]) == 2
     assert json.loads(capsys.readouterr().out)["error"]["code"] == "bad_filter"
-
-
-def test_api_search_filters(world: World) -> None:
-    client = TestClient(
-        create_app(world.settings), base_url="http://127.0.0.1:8766", raise_server_exceptions=False
-    )
-    url = f"{PREFIX}/search"
-    body = client.get(url, params={"q": "garden", "role": "user", "since": "2024-01-01"}).json()
-    assert {h["native_node_id"] for h in body["hits"]} == {"c-jan-m0", "c-feb-m0"}
-    assert body["undated_left_out"] == 1
-    body = client.get(url, params={"q": "garden", "term": world.terms["Gardening"]}).json()
-    assert {h["native_node_id"] for h in body["hits"]} == {"c-jan-m0", "c-jan-m1"}
-    refused = client.get(url, params={"q": "garden", "term": "term_secret-words"})
-    assert refused.status_code == 400
-    assert refused.json()["error"]["code"] == "unknown_term"
-    assert "secret-words" not in refused.text  # input never echoed
-    refused = client.get(url, params={"q": "garden", "since": "2024-13-45"})
-    assert (refused.status_code, refused.json()["error"]["code"]) == (400, "bad_filter")
