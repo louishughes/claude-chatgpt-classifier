@@ -8,7 +8,8 @@
 
 | Area | Real-chat evidence | Source |
 |---|---|---|
-| Import (ZIP or folder, branches, images) | 1,158 chats imported, 0 failures (28 Oct) | [diary, 28 Oct](docs/diary/BUILD_DIARY.md) |
+| Import (ZIP or folder, branches, images) | 1,158 of 1,158 chats imported, 0 failures, 23,836 messages, 283 branches; source and stored counts agree (13 Dec) | [`IMPORT_REAL.json`](docs/evaluation/IMPORT_REAL.json) |
+| Re-import adds nothing | Second import of the same export: 0 new chats, 0 new or changed messages, 0 new images, 0 model calls; only the import ledger grew (13 Dec) | [`IMPORT_REAL.json`](docs/evaluation/IMPORT_REAL.json) |
 | Links between chats (forks, quotes, references) | Precision 0.952 against an independent key of 49 links (bar 0.90). Recall 0.408: about half the key's links are missed. | [`EVAL-012_REAL.md`](docs/evaluation/EVAL-012_REAL.md) |
 | Vocabulary (tax-1, 64 terms, owner-approved) | Top-level category right in 11 of 11 scored gold notes that had one | [`NOTE-011_REAL.md`](docs/evaluation/NOTE-011_REAL.md) |
 
@@ -16,7 +17,6 @@
 
 | Area | Latest real number | What's missing | Restart ticket |
 |---|---|---|---|
-| Re-import adds nothing | Not recorded | Import the real export twice, save the counts | 3 |
 | Browse and search | Used to build the gold sets; no scored check | Shown in the release demo | 8 |
 | Chat notes (AI digest) | Pass 1, 10 chats: status right 3 of 10, decisions found 13 of 21, open questions found 2 of 8 (15 of 17 listed were wrong), 14 unsupported claims | Fixes NOTE-032..040 were never re-scored. A frozen 25-chat scorecard comes first. | 5, 7 |
 | Approved tags on notes | `tags: []` in all 40 gold notes | Tags from the approved vocabulary | 6 |
