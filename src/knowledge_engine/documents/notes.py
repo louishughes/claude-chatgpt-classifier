@@ -1,24 +1,11 @@
-"""Conversation knowledge notes (DOC-003) and topic master notes (DOC-005).
+"""Shared pieces of the chat note, and topic master notes (DOC-005).
 
-A **conversation note** is the "what this chat gave me" page that sits
-next to the chat's source transcript (BRW-001). It shows, in this order:
-
-* **Summary**: counts the engine can stand behind (messages, branches,
-  images, links, records). No model writes it, so it can't invent anything;
-* **Classification**: each segment's labels in force (a reviewer's choice
-  wins over the machine's), with where it starts in the transcript;
-* **Knowledge**: the chat's DOC-001 document, every item labelled with its
-  status and followed by its evidence quotes, each naming who said it and
-  re-checked word for word against the stored message;
-* **Branches**: each alternate (edited or regenerated) branch, linked to
-  where it leaves the active path. They are listed, never merged;
-* **Images**: an embed for each image the export holds, a visible marker
-  (with the reason) for each one it doesn't;
-* **Links**, **Videos** and **Accounts**: every URL, YouTube mention and
-  social account mention, with who wrote it and a link to the message;
-* **Related conversations**: links to and from other chats, with kind,
-  direction, how they are known and their review state. Rejected links
-  are left out.
+The chat note itself is the rich note in ``documents/rich_note.py``
+(NOTE-001). The older DOC-003 chat note that lived here was deleted on
+2026-12-13 (owner decision RS-4), so every fix lands in one note instead of
+two. What stays here is what the rich note still borrows: where a chat's
+note lives (``knowledge_path``) and the lists of branches, images, links,
+videos and accounts, each linked back to its message.
 
 A **topic master** gathers one canonical topic from every source: the
 records tagged with that term (as a DOC-001 topic document) and the
@@ -28,22 +15,21 @@ material tagged or labelled with that exact term is shown, so a chat that
 merely mentions the word doesn't leak in.
 
 Talking points:
-    - "Each chat gets a knowledge page beside its transcript: what was
-      decided, who said it, exact quotes, branches, images and links."
+    - "Two note templates meant every fix was made twice or half-made, so
+      I deleted the old one and kept the one I'd been improving."
     - "A topic page pulls one subject together from every chat, by the
       topic's ID, never by a loose keyword match."
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from knowledge_engine.classification.store import FieldLabels, effective_labels
+from knowledge_engine.classification.store import effective_labels
 from knowledge_engine.documents.model import DocumentKind, build_document
 from knowledge_engine.documents.render import (
     Mode,
@@ -65,7 +51,6 @@ from knowledge_engine.rendering.markdown import (
     Heading,
     Paragraph,
     PropertyValue,
-    escape_text,
     render_note,
     safe_filename,
     safe_relative_path,
@@ -73,8 +58,6 @@ from knowledge_engine.rendering.markdown import (
 )
 from knowledge_engine.rendering.media import (
     MediaRef,
-    blob_sources,
-    export_attachments,
     media_block,
 )
 from knowledge_engine.rendering.transcript import (
@@ -84,11 +67,9 @@ from knowledge_engine.rendering.transcript import (
     transcript_sections,
 )
 from knowledge_engine.segmentation.overrides import load_segments
-from knowledge_engine.segmentation.segmenter import Segment
 from knowledge_engine.taxonomy.aliases import AliasResolver, MatchStatus
 from knowledge_engine.taxonomy.registry import TaxonomySnapshot, UnknownTermError
 
-NOTES_VERSION = "doc-003-v1"
 TOPIC_VERSION = "doc-005-v1"
 KNOWLEDGE_DIR = "Knowledge"
 TOPICS_DIR = "Topics"
@@ -103,41 +84,6 @@ def _anchor_link(chat: StoredConversation, native_id: str) -> str:
 def _revision_links(chat: StoredConversation) -> dict[str, str]:
     """Revision ID -> link to its message, for this chat's newest revisions."""
     return {rev: _anchor_link(chat, native) for native, rev in chat.revisions.items()}
-
-
-def _label_text(snapshot: TaxonomySnapshot, target: str) -> str:
-    """``Label (`term_x`)``; IDs the snapshot doesn't approve are shown bare."""
-    try:
-        return f"{escape_text(snapshot.term(target).label)} (`{target}`)"
-    except UnknownTermError:
-        names = {p.project_id: p.name for p in snapshot.projects}
-        if target in names:
-            return f"{escape_text(names[target])} (`{target}`)"
-        return f"`{target}` (not in {snapshot.version})"
-
-
-def _field_line(snapshot: TaxonomySnapshot, labels: FieldLabels) -> str:
-    chosen = [labels.primary] if labels.primary else []
-    shown = [_label_text(snapshot, t) for t in [*chosen, *labels.secondary]]
-    return f"{labels.field}: {', '.join(shown)} ({labels.source})"
-
-
-def _classification(
-    session: Session,
-    chat: StoredConversation,
-    segments: Sequence[Segment],
-    snapshot: TaxonomySnapshot | None,
-) -> list[Block]:
-    if snapshot is None:
-        return [Paragraph("No taxonomy version was given, so labels aren't shown.", True)]
-    blocks: list[Block] = []
-    for number, segment in enumerate(segments, 1):
-        labels = effective_labels(session, segment.segment_id, snapshot)
-        lines = [_field_line(snapshot, f) for f in labels.values() if f.source != "none"]
-        where = _anchor_link(chat, segment.messages[0])
-        blocks.append(Paragraph(f"Segment {number} (`{segment.segment_id}`), from {where}", True))
-        blocks.append(BulletList(tuple(lines or ["not classified yet"]), trusted=True))
-    return blocks
 
 
 def _branches(chat: StoredConversation) -> list[str]:
@@ -213,109 +159,8 @@ def _code(text: str) -> str:
     return " ".join(text.replace("`", "'").split())
 
 
-@dataclass(frozen=True)
-class Related:
-    """One relationship as a chat's note shows it (rejected ones are never built)."""
-
-    relationship_id: str
-    kind: str
-    direction: str  # "to" (this chat -> other) or "from" (other -> this chat)
-    other: str
-    evidence_class: str
-    confidence: float
-    review_state: str
-    because: tuple[str, ...] = ()
-    revisions: tuple[str, ...] = ()
-
-
-def related_conversations(session: Session, conversation_id: str) -> list[Related]:
-    """Links to and from a chat, in either direction, except rejected ones."""
-    return [
-        Related(
-            link.relationship_id,
-            link.kind,
-            "to" if link.from_conversation_id == conversation_id else "from",
-            link.other(conversation_id),
-            link.evidence_class,
-            link.confidence,
-            link.review_state,
-            link.because,
-            link.revisions,
-        )
-        for link in related_links(session, [conversation_id])
-    ]
-
-
-def _related_lines(session: Session, conversation_id: str) -> list[str]:
-    return relationship_lines(
-        session, related_links(session, [conversation_id]), here=conversation_id
-    )
-
-
 def _section(title: str, lines: list[str], empty: str) -> list[Block]:
     return [Heading(title, 2), BulletList(tuple(lines or [empty]), trusted=True)]
-
-
-@dataclass(frozen=True)
-class ConversationNote:
-    """A conversation note and the media it embeds (to copy into the vault)."""
-
-    model: DocumentModel
-    media: tuple[MediaRef, ...]
-
-
-def conversation_note(
-    session: Session, conversation_id: str, *, taxonomy: TaxonomySnapshot | None = None
-) -> ConversationNote:
-    """Build one chat's knowledge note. Reads only.
-
-    Args:
-        session: A read session.
-        conversation_id: The ``conv_`` ID.
-        taxonomy: The published version to show labels under, or None.
-    """
-    chat = load_conversation(session, conversation_id)
-    segments = load_segments(session, chat)
-    document = build_document(session, DocumentKind.CONVERSATION, conversation_id)
-    knowledge = knowledge_note(session, document, quotes=True)
-    branches = _branches(chat)
-    image_blocks, refs = _images(chat)
-    urls, videos, accounts = _links(session, chat)
-    related = _related_lines(session, conversation_id)
-    missing = sum(1 for r in refs if r.blob_sha256 is None)
-    transcript = transcript_stem(conversation_id, chat.title)
-    summary = (
-        f"{len(chat.graph.active_messages)} message(s) on the active path, "
-        f"{len(branches)} other branch(es), {len(segments)} segment(s), "
-        f"{len(document.record_ids)} knowledge record(s), "
-        f"{len(refs)} image(s) ({missing} not available), {len(urls)} link(s), "
-        f"{len(related)} related chat(s). Full text: [[{transcript}]]."
-    )
-    blocks: list[Block] = [Heading("Summary", 2), Paragraph(summary, True)]
-    blocks += [Heading("Classification", 2), *_classification(session, chat, segments, taxonomy)]
-    blocks.append(Heading("Knowledge", 2))
-    if knowledge.blocks:
-        # Its sections become level 3 under "Knowledge".
-        blocks += [Heading(b.text, 3) if isinstance(b, Heading) else b for b in knowledge.blocks]
-    else:
-        blocks.append(Paragraph("No knowledge records from this chat yet.", True))
-    blocks += _section("Branches", branches, "no other branches")
-    blocks += [Heading("Images", 2), *(image_blocks or [Paragraph("no images", True)])]
-    blocks += _section("Links", urls, "no links")
-    blocks += _section("Videos", videos, "no videos")
-    blocks += _section("Accounts", accounts, "no account mentions")
-    blocks += _section("Related conversations", related, "none found")
-    properties: dict[str, PropertyValue] = {
-        "ke_type": "conversation_knowledge",
-        "conversation_id": conversation_id,
-        "document_id": document.document_id,
-        "transcript": f"[[{transcript}]]",
-        "records": len(document.record_ids),
-        "taxonomy_version": taxonomy.version if taxonomy else "none",
-        "generator": f"{document.builder_version}+{NOTES_VERSION}",
-    }
-    title = f"Knowledge: {chat.title or 'Untitled conversation'}"
-    return ConversationNote(DocumentModel(title, properties, tuple(blocks)), tuple(refs))
 
 
 def knowledge_path(conversation_id: str, title: str | None) -> PurePosixPath:
@@ -326,24 +171,6 @@ def knowledge_path(conversation_id: str, title: str | None) -> PurePosixPath:
     suffix = conversation_id.replace("_", "-", 1)[:13]
     name = safe_filename(f"{title or 'Untitled conversation'} knowledge", suffix)
     return safe_relative_path(KNOWLEDGE_DIR, name)
-
-
-def write_conversation_note(
-    session: Session,
-    conversation_id: str,
-    vault_root: Path,
-    store_root: Path,
-    *,
-    taxonomy: TaxonomySnapshot | None = None,
-) -> PurePosixPath:
-    """Write a chat's knowledge note into ``vault_root/Knowledge``, with its images."""
-    note = conversation_note(session, conversation_id, taxonomy=taxonomy)
-    export_attachments(note.media, vault_root, blob_sources(session, store_root))
-    relative = knowledge_path(
-        conversation_id, session.get_one(ConversationRow, conversation_id).title
-    )
-    write_note(vault_root, relative, render_note(note.model))
-    return relative
 
 
 class TopicNotFound(ValueError):

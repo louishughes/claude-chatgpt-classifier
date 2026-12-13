@@ -2859,12 +2859,8 @@ def _corrections(settings: Settings, args: argparse.Namespace) -> CommandResult:
 
 
 def _docs_note(settings: Settings, session: Any, args: argparse.Namespace) -> CommandResult:
-    """Write one chat's knowledge note (DOC-003) or one topic's master note (DOC-005)."""
-    from knowledge_engine.documents.notes import (
-        TopicNotFound,
-        write_conversation_note,
-        write_topic_master,
-    )
+    """Write one chat's rich note (NOTE-001) or one topic's master note (DOC-005)."""
+    from knowledge_engine.documents.notes import TopicNotFound, write_topic_master
     from knowledge_engine.documents.render import Mode
     from knowledge_engine.documents.rich_note import write_rich_note
     from knowledge_engine.rendering.transcript import find_conversation
@@ -2906,34 +2902,20 @@ def _docs_note(settings: Settings, session: Any, args: argparse.Namespace) -> Co
             return CommandResult(
                 command, ExitCode.USAGE, message="no such conversation", error_code="not_found"
             )
-        # v2 is the rich-note layout (NOTE-001); v1 (DOC-003) stays the default for now.
-        if args.template == "v2":
-            from knowledge_engine.digest.stage import stored_digest
-            from knowledge_engine.documents.keywords import workspace_keywords
-            from knowledge_engine.rendering.transcript import load_conversation
+        # The rich-note layout (NOTE-001) is the only chat note since v1 was
+        # deleted (owner decision RS-4). A digest already collected (NOTE-004)
+        # fills the summary; none is asked for here.
+        from knowledge_engine.documents.rich_note import stored_rich_notes
 
-            # A digest already collected (NOTE-004) fills the summary; none is asked for here.
-            digest = stored_digest(session, load_conversation(session, conversation_id))
-            # Keywords are worked out across every chat: rarity means rare among all of them.
-            topics = {conversation_id: [t.text for t in digest.topics]} if digest else {}
-            keywords = workspace_keywords(session, taxonomy=snapshot, topics=topics)
-            path = write_rich_note(
-                session,
-                conversation_id,
-                args.vault,
-                settings.workspace_root / "archive",
-                taxonomy=snapshot,
-                digest=digest,
-                keywords=keywords.get(conversation_id),
-            )
-        else:
-            path = write_conversation_note(
-                session,
-                conversation_id,
-                args.vault,
-                settings.workspace_root / "archive",
-                taxonomy=snapshot,
-            )
+        note = stored_rich_notes(session, [conversation_id], taxonomy=snapshot)[conversation_id]
+        path = write_rich_note(
+            session,
+            conversation_id,
+            args.vault,
+            settings.workspace_root / "archive",
+            taxonomy=snapshot,
+            note=note,
+        )
         # The file name holds the (private) chat title, so only its ID part is printed.
         # Plain "..." because a Windows console can't print the ellipsis character.
         shown = f"{path.parent.as_posix()}/... ({path.stem.rsplit('(', 1)[-1]}.md"
@@ -4814,11 +4796,10 @@ def build_parser() -> argparse.ArgumentParser:
     docs_chat.add_argument("conversation", help="conv_ ID or the export's conversation ID")
     docs_chat.add_argument("--vault", type=Path, required=True, help="the vault folder")
     docs_chat.add_argument("--taxonomy", help="taxonomy version to show labels under")
+    # v1 was deleted (owner decision RS-4). "--template v2" is still accepted
+    # so existing scripts and habits keep working; it changes nothing.
     docs_chat.add_argument(
-        "--template",
-        choices=("v1", "v2"),
-        default="v1",
-        help="v1: the DOC-003 note; v2: the rich-note layout (summary and card first)",
+        "--template", choices=("v2",), default="v2", help="v2, the rich note (the only one now)"
     )
     docs_chat.set_defaults(handler=_docs)
     docs_topic = docs_commands.add_parser(

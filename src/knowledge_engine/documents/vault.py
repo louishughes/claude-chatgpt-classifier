@@ -44,12 +44,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from knowledge_engine.documents.model import DocumentKind, build_all
-from knowledge_engine.documents.notes import (
-    conversation_note,
-    knowledge_path,
-    topic_master,
-    topic_path,
-)
+from knowledge_engine.documents.notes import knowledge_path, topic_master, topic_path
 from knowledge_engine.documents.registries import (
     account_note,
     account_path,
@@ -59,6 +54,7 @@ from knowledge_engine.documents.registries import (
     video_path,
 )
 from knowledge_engine.documents.render import project_master, project_path
+from knowledge_engine.documents.rich_note import stored_rich_notes
 from knowledge_engine.importer.records import ConversationRow
 from knowledge_engine.links.social_store import SocialAccountRow, ambiguous_handles
 from knowledge_engine.links.youtube import YouTubeVideoRow
@@ -98,11 +94,19 @@ def plan_vault(session: Session, *, taxonomy: TaxonomySnapshot | None = None) ->
 
 
 def _planned(session: Session, taxonomy: TaxonomySnapshot | None) -> Iterator[PlannedNote]:
-    for conversation_id, title in session.execute(
-        select(ConversationRow.conversation_id, ConversationRow.title).order_by(
-            ConversationRow.conversation_id
+    chats = list(
+        session.execute(
+            select(ConversationRow.conversation_id, ConversationRow.title).order_by(
+                ConversationRow.conversation_id
+            )
         )
-    ):
+    )
+    # Each chat's knowledge note is the v2 rich note, filled from digests
+    # already stored (no model is asked). v1 was deleted on 2026-12-13
+    # (owner decision RS-4), so the vault, `ke docs chat` and
+    # `ke digest run --vault` all write the same layout.
+    notes = stored_rich_notes(session, [cid for cid, _ in chats], taxonomy=taxonomy)
+    for conversation_id, title in chats:
         chat = load_conversation(session, conversation_id)
         uses = tuple(ref for refs in chat.media.values() for ref in refs)
         yield PlannedNote(
@@ -111,7 +115,7 @@ def _planned(session: Session, taxonomy: TaxonomySnapshot | None) -> Iterator[Pl
             render_note(transcript_model(chat)),
             uses,
         )
-        note = conversation_note(session, conversation_id, taxonomy=taxonomy)
+        note = notes[conversation_id]
         yield PlannedNote(
             knowledge_path(conversation_id, title),
             "knowledge",
