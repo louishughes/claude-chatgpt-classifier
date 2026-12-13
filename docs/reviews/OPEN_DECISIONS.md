@@ -24,6 +24,33 @@
 | **OD-18** *(added 2026-10-28, RET-002/003; default in use)* | Which embedding model powers "search by meaning"? | Keep the built-in `LocalHashEmbedder` (local, free, deterministic). It handles rewording, word order, inflection and typos but **not synonyms**. A real model can be plugged in behind the same `Embedder` interface later: either a local package (no egress, adds a large download) or a remote API (needs the `embedding` egress switch and, under the no-paid-API rule, an explicit owner decision). The index refuses vectors from a different model until rebuilt, so switching later is safe. | Local sentence-embedding model now: better recall on synonyms, heavier install. Remote embeddings: best quality, sends text out and costs money. | RET-002, RET-003, RET-004, REL-003 |
 | **OD-19** *(added 2026-10-28, PROD-003/004; default in use)* | Will the engine ever hold anyone else's data (hosted mode)? | No: it stays a single-person, local engine. The hosted pieces (accounts, separate workspace folders, deletion, `docs/operations/HOSTING_AND_SECURITY.md`) are built and tested but unused. Before any other person's data goes in: an independent review of the threat model and a data-protection opinion on its UK GDPR section. | Hosting for others makes the operator a controller/processor (privacy notice, DPIA, ICO breach duty, provider agreements). | Using `tenants_root` with other people's data |
 
+## Restart decisions (owner, 2026-12-13 18:41 UTC)
+
+Louis answered the seven decisions in the deep-dive report "ChatGPT Classifier deep dive and kick-start plan" (Claude Doc, 13 Dec; diary entry `docs/diary/entries/2026-12-13-1500-DEEP-DIVE.md`) with "Agree to all", in the project thread. **These are the owner's own explicit decisions, not defaults or delegated choices.** They supersede the "Scope: implement all the tickets" entry above and the 2026-10-28 unparking of API, PROD, OPS-007 and INT tickets.
+
+| ID | Decision | What it means in practice |
+|---|---|---|
+| **RS-1** | **Restart by keeping the code.** Freeze features, cut what the plan parked, and prove one slice on real chats. No rewrite. | One build thread, one ticket per PR, in the order below. New ideas go on a "later" list, not into code. |
+| **RS-2** | **First release = import, browse and search for all 1,158 chats, plus good notes for the 40 gold chats.** | Notes for the other chats come after the release, in batches sized to the subscription limit. |
+| **RS-3** | **Delete the parked pieces** (audit N2, N3, N6): hosted API, accounts and tenants, PostgreSQL, YouTube OAuth captions, watched folders and the spike, **with their tests**. | Owner approval for removing those tests. Git keeps the history. Supersedes OD-19's "built but unused" state: the hosted code goes. |
+| **RS-4** | **One note template** (audit N5): keep the v2 rich note, delete v1. | Owner approval to update the end-to-end golden file and the affected note tests to the v2 layout. |
+| **RS-5** | **Pass bars** for a fixed 25-chat scorecard (the 15 gold reference chats plus the 10 pass 1 chats), as suggested in the report. | Decisions found ≥ 80% with ≤ 1 invented per 10 chats; open questions ≥ 70% found and ≥ half of those listed real; status right ≥ 80%; top-level category right ≥ 85%; unsupported claims ≤ 2 per 10 notes; approved tags present when the chat has a settled category 100%. Bars, sample and rubric are frozen once the baseline is saved; raising them later is a new owner decision. |
+| **RS-6** | **Scoring: an engine `proposal` counts as the answer key's `idea`.** | Confirms, as the owner's own decision, the rule taken under delegated authority on 2026-10-28 (entry above). Reports keep showing strict and mapped scores side by side. The answer key files are not changed. |
+| **RS-7** | **Retire the second spec on the P: drive** (the external "Claude Knowledge Engine" PRD and its CLAUDE-01..06 tickets). | Only its two real findings survive, as tickets here: approved tags never reach notes (restart ticket 6) and keyword noise (a generic verb, an HTTP error phrase and a URL fragment still get through). Its transcript ticket is dropped, which keeps decision D8 (transcripts stay separate notes). |
+| **RS-H1** | **Stop writing `.agent-history/` session logs** (audit N8). | The build diary (`docs/diary/entries/`) and GitHub Issues are the record. Existing `.agent-history/` files stay as history. |
+| **RS-H2** | **Agents may correct the stale lines in `AGENTS.md`** (audit N7). | Only the stale lines (the "Gate 0" banner, the one-fix-attempt rule, "owner approves the gold set"). The guardrails' meaning does not change. |
+
+**Working rules for the restart** (from the same report, accepted with it):
+1. One build thread at a time, one ticket per pull request.
+2. No new features until restart ticket 8 is done.
+3. A ticket is done only when its finish line is shown on real chats on Louis's PC, with counts saved to the repo. Tests on made-up chats are necessary but do not close a ticket.
+4. Once the scorecard is frozen, the same 25 chats are re-scored after every fix, by scorer sessions that do not see the output they score being produced.
+5. At most 3 fix attempts per ticket, then stop and ask Louis.
+
+**Restart tickets, in order:** (1) clear the decision backlog, (2) fix the front-door docs, (3) prove the import and re-import on the PC, (4) cut what the plan parked, (5) freeze the scorecard and save a baseline, (6) make approved tags reach the notes, (7) fix the worst scorecard line, then the next, (8) tag a working release that Louis demos himself. Cloud-only tickets (2 and 4) may run before ticket 3 while the PC is offline.
+
+**Ticket 1 record.** PR #421 (audit clean-up) and #423 (deep-dive diary) were merged on 2026-12-13 with all CI checks green on Linux and Windows. PR #422 (claims-check diary) was closed unmerged because it appended to the frozen `BUILD_DIARY.md`; its entry was moved word for word into `docs/diary/entries/2026-11-13-0710-CLAIMS-CHECK.md`.
+
 ## Resolved during the audit (recorded, not open)
 - **Spike before M1** (owner, 2026-10-27, decision card): validate the AI step on 50 then 100 chats first. Sequence and go/no-go in IMPLEMENTATION_PLAN §12.
 - **Spike closed, M1 next** (owner, 2026-10-27, "we need to learn"). Verdict and lessons in `docs/plans/SPIKE_VERDICT.md`. Run 1 settled OD-05's transport question (direct API, Claude Haiku 5.5, zero timeouts, ~$0.035 per 50 chats). Model choice for M3 stays open until accuracy is scored against the owner-approved answer key.
