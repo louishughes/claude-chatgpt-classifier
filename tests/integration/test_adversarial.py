@@ -104,14 +104,20 @@ def _chat_parts(notes: str) -> str:
     # notes, its embeds) is trusted. Look only at lines holding chat text.
     # The knowledge note's link list shows each found URL in inline code, which
     # is engine syntax too (URLs can't hold a backtick, so it can't break out).
+    # The rich note (the only chat note since 2026-12-13, owner decision RS-4)
+    # cites messages inline, e.g. "[[<transcript>#^node-<hex>|m2]]", on lines
+    # that also hold chat words such as keywords. Those citations are engine
+    # syntax, so they are taken out before looking. A citation typed into a
+    # chat is escaped ("\[\["), so this pattern can't hide one.
     return "\n".join(
-        line
+        _CITATION.sub("", line)
         for line in notes.splitlines()
         if _FROM_CHAT.search(line) and not _LINK_LIST.match(line)
     )
 
 
 _LINK_LIST = re.compile(r"- `https?://[^`\s]+` \(by ")
+_CITATION = re.compile(r"(?<!\\)\[\[[^\[\]\\]+#\^node-[0-9a-f]+\|m\d+\]\]")
 
 
 _FROM_CHAT = re.compile(

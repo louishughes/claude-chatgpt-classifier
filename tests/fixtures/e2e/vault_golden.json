@@ -15,25 +15,25 @@
   },
   "Knowledge/Synthetic branched chat knowledge (conv-*).md": {
    "kind": "conversation_knowledge",
-   "links": 5,
+   "links": 3,
    "embeds": 0,
    "anchors": 0
   },
   "Knowledge/Synthetic garden shed follow-up knowledge (conv-*).md": {
    "kind": "conversation_knowledge",
-   "links": 7,
+   "links": 6,
    "embeds": 1,
-   "anchors": 1
+   "anchors": 0
   },
   "Knowledge/Synthetic garden shed plan knowledge (conv-*).md": {
    "kind": "conversation_knowledge",
-   "links": 10,
+   "links": 9,
    "embeds": 0,
-   "anchors": 2
+   "anchors": 0
   },
   "Knowledge/Synthetic image chat knowledge (conv-*).md": {
    "kind": "conversation_knowledge",
-   "links": 3,
+   "links": 2,
    "embeds": 1,
    "anchors": 0
   },
