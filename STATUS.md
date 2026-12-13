@@ -24,9 +24,9 @@
 
 Pass 1 source: [`NOTE-013_LADDER.md`](docs/evaluation/NOTE-013_LADDER.md). About 390 of the 1,158 chats have been through the AI steps; those results live only in the private folder on Louis's PC.
 
-## Being removed
+## Removed
 
-Owner decisions RS-3 and RS-4 (restart ticket 4): the hosted API, accounts and tenants, PostgreSQL, YouTube OAuth captions, watched folders, the classification spike and the v1 note template. They were built although the plan had parked them, and nothing in the dashboard uses them.
+Owner decisions RS-3 and RS-4 (restart ticket 4, 13 Dec): the JSON API, accounts and tenants, PostgreSQL, YouTube OAuth captions, watched folders, the classification spike and the v1 chat note. They were built although the plan had parked them, and the dashboard used none of them. Git history keeps them. Ideas found along the way are in [`docs/plans/LATER.md`](docs/plans/LATER.md).
 
 ## How this page is kept
 
