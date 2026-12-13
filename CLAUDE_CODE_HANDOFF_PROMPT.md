@@ -1,5 +1,7 @@
 # First Claude Code Session — Specification Audit, Reconciliation and Implementation Plan
 
+> **Historical (2026-12-13).** These were the instructions for the October 2026 spec audit, which is finished. Current instructions: `CLAUDE.md`, `AGENTS.md`, `README.md` and `STATUS.md`. Kept unchanged below as a record.
+
 Copy the prompt below into Claude Code from the **repository root** (the directory that contains `CLAUDE.md`, `AGENTS.md`, `docs/` and `raw/`). This is an actionable work order, not a description of an already implemented system.
 
 ---
