@@ -127,7 +127,11 @@ def test_edits_and_own_notes_are_safe_through_a_rebuild(
     (vault / note_one).write_text(
         (vault / note_one).read_text(encoding="utf-8") + "My own thoughts.\n", encoding="utf-8"
     )
-    edited = (vault / note_two).read_text(encoding="utf-8").replace("## Summary", "## My summary")
+    # "## Knowledge card" since the vault writes the rich note (v1's "## Summary"
+    # heading went with v1, owner decision RS-4, 2026-12-13).
+    original = (vault / note_two).read_text(encoding="utf-8")
+    edited = original.replace("## Knowledge card", "## My card")
+    assert edited != original
     (vault / note_two).write_text(edited, encoding="utf-8")
     (vault / "My notes.md").write_text("Mine.\n", encoding="utf-8")
     # Something changes that both chats' notes show.
@@ -147,7 +151,7 @@ def test_edits_and_own_notes_are_safe_through_a_rebuild(
     assert note_one in report.written
     parts = split_manual((vault / note_one).read_text(encoding="utf-8"))
     assert parts is not None and parts[1] == "My own thoughts.\n"
-    assert "related_to" in parts[0]  # the new content arrived above the marker
+    assert "related to (stored as" in parts[0]  # the new content arrived above the marker
     assert report.conflicts == [note_two]
     assert (vault / note_two).read_text(encoding="utf-8") == edited  # kept exactly
     assert (vault / "My notes.md").read_text(encoding="utf-8") == "Mine.\n"

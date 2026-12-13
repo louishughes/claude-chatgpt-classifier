@@ -1,4 +1,4 @@
-"""DOC-003 conversation notes and DOC-005 topic masters, on a synthetic export."""
+"""Chat notes (rich note, ported from DOC-003) and DOC-005 topic masters, synthetic export."""
 
 from __future__ import annotations
 
@@ -15,15 +15,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from knowledge_engine.classification.store import record_review
-from knowledge_engine.documents.notes import (
-    TopicNotFound,
-    conversation_note,
-    related_conversations,
-    resolve_topic,
-    topic_master,
-    write_conversation_note,
-)
+from knowledge_engine.documents.notes import TopicNotFound, resolve_topic, topic_master
 from knowledge_engine.documents.render import evidence_blocks, source_links
+from knowledge_engine.documents.rich_note import rich_conversation_note, write_rich_note
 from knowledge_engine.domain.enums import Role
 from knowledge_engine.domain.models import EvidenceRef
 from knowledge_engine.extraction.records import CandidateRecord, Provenance, RecordType, Scope
@@ -39,6 +33,7 @@ from knowledge_engine.relationships.store import (
     propose,
     review,
 )
+from knowledge_engine.relationships.view import related_links
 from knowledge_engine.rendering.markdown import render_note
 from knowledge_engine.rendering.media import check_embeds
 from knowledge_engine.rendering.transcript import load_conversation, write_transcript
@@ -231,9 +226,7 @@ def world(tmp_path: Path) -> Iterator[World]:
         evidence={},
         import_id=None,
     )
-    rejected = next(
-        r for r in related_conversations(session, chats["c-recipe"]) if r.kind == "continues"
-    )
+    rejected = next(r for r in related_links(session, [chats["c-recipe"]]) if r.kind == "continues")
     review(session, rejected.relationship_id, ReviewAction.REJECT, reviewer="test")
     session.commit()
     yield World(settings, session, chats, taxonomy, terms, records)
@@ -245,45 +238,43 @@ def _section(text: str, heading: str) -> str:
 
 
 def test_conversation_note_shows_everything_the_chat_holds(world: World) -> None:
+    # Ported from the v1 (DOC-003) note to the rich note on 2026-12-13, when
+    # v1 was deleted (owner decision RS-4). Same facts, the rich note's layout.
     session, recipe = world.session, world.chats["c-recipe"]
-    note = conversation_note(session, recipe, taxonomy=world.taxonomy)
+    note = rich_conversation_note(session, recipe, taxonomy=world.taxonomy)
     text = render_note(note.model)
     headings = re.findall(r"^## (.+)$", text, flags=re.MULTILINE)
-    assert headings == [
-        "Summary",
-        "Classification",
-        "Knowledge",
-        "Branches",
+    for heading in (
+        "Knowledge card",
+        "Requirements and preferences",
+        "Category and subcategory",
+        "Related chats",
+        "Links, videos and accounts",
         "Images",
-        "Links",
-        "Videos",
-        "Accounts",
-        "Related conversations",
-    ]
-    assert "2 image(s) (1 not available), 2 link(s)" in _section(text, "Summary")
-    assert f"topic: Recipes (`{world.terms['Recipes']}`) (review)" in _section(
-        text, "Classification"
-    )
-    knowledge = _section(text, "Knowledge")
+        "Branches",
+        "Source",
+    ):
+        assert heading in headings
+    assert "2 image(s), 2 link(s)" in _section(text, "Knowledge card")
+    assert "Topics: Recipes" in _section(text, "Category and subcategory")
+    knowledge = _section(text, "Requirements and preferences")
     assert "The user bakes sourdough on Sundays." in knowledge
-    # The exact words, who said them, and a link to the message.
-    assert re.search(
-        rf"^> {re.escape(BAKE)} \(said by \*\*user\*\*, \[\[.+#\^node-",
-        knowledge,
-        flags=re.MULTILINE,
-    )
-    assert "Python" not in knowledge  # another chat's record stays out
+    # The exact words and who said them, and a link to the message.
+    assert f'(user): "{BAKE}"' in knowledge
+    assert re.search(r"\[\[.+#\^node-", knowledge)
+    assert "Python" not in text.split("## Source", 1)[0]  # another chat's record stays out
     [branch] = _section(text, "Branches").strip().splitlines()
     assert branch.startswith("- regeneration: 1 message(s)") and "branching off after" in branch
     images = _section(text, "Images")
     assert images.count("![[_attachments/") == 1
     assert "[!warning] Image missing: file-service://file-GONE0001" in images
-    assert "youtu.be/aBcDeFgHiJk?t=30` (by user" in _section(text, "Links")
-    assert "YouTube `aBcDeFgHiJk`, at 30s (by user" in _section(text, "Videos")
-    assert "github `" in _section(text, "Accounts").lower()
-    related = _section(text, "Related conversations")
-    assert "**related_to** this chat (semantic, confidence 0.40, candidate" in related
-    assert "**continues**" not in related  # rejected links are left out
+    links = _section(text, "Links, videos and accounts")
+    assert "youtu.be/aBcDeFgHiJk?t=30` (by user" in links
+    assert "YouTube `aBcDeFgHiJk`, at 30s (by user" in links
+    assert "github `" in links.lower()
+    related = _section(text, "Related chats")
+    assert "related to (stored as that chat -> the other; semantic, candidate)" in related
+    assert "continues" not in related  # rejected links are left out
 
 
 def test_evidence_that_no_longer_holds_is_not_quoted(world: World) -> None:
@@ -304,9 +295,9 @@ def test_written_notes_resolve_every_embed_and_link(world: World, tmp_path: Path
     store = world.settings.workspace_root / "archive"
     for conversation_id in world.chats.values():
         write_transcript(session, load_conversation(session, conversation_id), vault, store)
-    path = write_conversation_note(
-        session, world.chats["c-recipe"], vault, store, taxonomy=world.taxonomy
-    )
+        # The rich note links related chats to their notes, so all are written.
+        write_rich_note(session, conversation_id, vault, store, taxonomy=world.taxonomy)
+    path = write_rich_note(session, world.chats["c-recipe"], vault, store, taxonomy=world.taxonomy)
     text = (vault / path).read_text(encoding="utf-8")
     assert path.parts[0] == "Knowledge"
     assert check_embeds(vault, text) == []
@@ -316,10 +307,10 @@ def test_written_notes_resolve_every_embed_and_link(world: World, tmp_path: Path
         [found] = list(vault.glob(f"Sources/{note}.md"))
         assert f"^{anchor}" in found.read_text(encoding="utf-8")
     for note in re.findall(r"(?<!!)\[\[([^#\]|]+)\]\]", text):
-        assert list(vault.glob(f"Sources/{note}.md")), note
-    again = write_conversation_note(
-        session, world.chats["c-recipe"], vault, store, taxonomy=world.taxonomy
-    )
+        assert list(vault.glob(f"Sources/{note}.md")) + list(vault.glob(f"Knowledge/{note}.md")), (
+            note
+        )
+    again = write_rich_note(session, world.chats["c-recipe"], vault, store, taxonomy=world.taxonomy)
     assert again == path and (vault / path).read_text(encoding="utf-8") == text
 
 
@@ -375,7 +366,7 @@ def test_cli_docs_chat_and_topic(
     out = capsys.readouterr().out
     assert "Synthetic baking" not in out  # the private title isn't printed
     [note] = list((vault / "Knowledge").glob("*.md"))
-    assert "## Related conversations" in note.read_text(encoding="utf-8")
+    assert "## Related chats" in note.read_text(encoding="utf-8")
     assert (
         main(["--json", "docs", "topic", "cooking", "--vault", str(vault), "--taxonomy", "tax-1"])
         == 0

@@ -14,8 +14,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from knowledge_engine.classification.store import record_review
-from knowledge_engine.documents.notes import conversation_note, topic_master
+from knowledge_engine.documents.notes import topic_master
 from knowledge_engine.documents.render import project_master
+from knowledge_engine.documents.rich_note import rich_conversation_note
 from knowledge_engine.domain.enums import Role
 from knowledge_engine.domain.models import EvidenceRef
 from knowledge_engine.extraction.records import (
@@ -281,16 +282,19 @@ def test_notes_show_reviewed_links_with_evidence_in_their_direction(world: World
     review(world.session, rejected, ReviewAction.REJECT, reviewer="test", note="not really")
     world.session.commit()
 
-    x_note = render_note(conversation_note(world.session, x, taxonomy=world.taxonomy).model)
-    related = x_note.split("## Related conversations", 1)[1]
-    accepted_line = next(line for line in related.splitlines() if accepted in line)
-    # y points at x, so in x's note it reads "[[y]] related_to this chat".
-    assert accepted_line.index("(conv-") < accepted_line.index("**related_to** this chat")
-    assert "accepted" in accepted_line and "because both chats are labelled with topic" in (
+    # Ported from the v1 note on 2026-12-13 (owner decision RS-4). The rich
+    # note names the other chat by its note, not by relationship ID, and
+    # doesn't quote the evidence: the project master below still does.
+    x_note = render_note(rich_conversation_note(world.session, x, taxonomy=world.taxonomy).model)
+    related = x_note.split("## Related chats", 1)[1].split("\n## ", 1)[0]
+    y_suffix = y.replace("_", "-", 1)[:13]
+    [accepted_line] = [line for line in related.splitlines() if y_suffix in line]
+    # y points at x, so in x's note the link is stored from "that chat".
+    assert "related to (stored as that chat -> the other;" in accepted_line
+    assert "accepted" in accepted_line and "Why: both chats are labelled with topic" in (
         accepted_line
     )
-    assert "Evidence: [[" in accepted_line and "#^" in accepted_line
-    assert rejected not in x_note and "same_project" not in x_note  # rejected: hidden...
+    assert "same project" not in related  # rejected: hidden...
     assert [h.action for h in history(world.session, rejected)] == ["reject"]  # ...but kept
 
     project = render_note(project_master(world.session, world.project_id))

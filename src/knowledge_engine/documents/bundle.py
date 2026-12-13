@@ -52,8 +52,9 @@ from sqlalchemy.orm import Session
 
 from knowledge_engine import __version__
 from knowledge_engine.documents.model import DocumentKind, build_document, chats_of
-from knowledge_engine.documents.notes import conversation_note, knowledge_path
+from knowledge_engine.documents.notes import knowledge_path
 from knowledge_engine.documents.render import project_master, project_path
+from knowledge_engine.documents.rich_note import stored_rich_notes
 from knowledge_engine.extraction.records import KnowledgeRecord, RecordType, Trust
 from knowledge_engine.extraction.store import KnowledgeRecordRow
 from knowledge_engine.graph.offsets import quote_hash
@@ -156,11 +157,12 @@ def bundle_members(
         ).encode("utf-8"),
     }
     transcripts = 0
+    notes = stored_rich_notes(session, list(chats), taxonomy=taxonomy)
     for conversation_id in chats:
         title = session.scalar(
             select(ConversationRow.title).where(ConversationRow.conversation_id == conversation_id)
         )
-        note = conversation_note(session, conversation_id, taxonomy=taxonomy)
+        note = notes[conversation_id]
         members[knowledge_path(conversation_id, title).as_posix()] = render_note(note.model).encode(
             "utf-8"
         )

@@ -39,8 +39,10 @@ text as if the user had said them. They stay stored, and the Source section
 says how many were held back.
 
 Only stored facts are used: nothing here calls a model, and a section with
-nothing behind it says so instead of guessing. DOC-003 stays the default
-note; this one is chosen with ``ke docs chat --template v2``.
+nothing behind it says so instead of guessing. This is the only chat note:
+the older DOC-003 layout was deleted on 2026-12-13 (owner decision RS-4), so
+``ke docs chat``, ``ke docs vault``, ``ke digest run --vault`` and project
+bundles all write it.
 
 Talking points:
     - "The note answers 'what happened in this chat?' on the first screen,
@@ -64,14 +66,14 @@ from sqlalchemy.orm import Session
 
 from knowledge_engine.classification.store import effective_labels
 from knowledge_engine.digest.contract import ConversationDigest, DigestItem
-from knowledge_engine.digest.stage import chat_messages, has_quotable_text
+from knowledge_engine.digest.stage import chat_messages, has_quotable_text, stored_digest
 from knowledge_engine.documents.categories import (
     Suggestion,
     category_shares,
     suggested_category,
     waiting_candidates,
 )
-from knowledge_engine.documents.keywords import ChatKeywords, shown_keywords
+from knowledge_engine.documents.keywords import ChatKeywords, shown_keywords, workspace_keywords
 from knowledge_engine.documents.model import DocItem, DocumentKind, build_document
 from knowledge_engine.documents.notes import _branches, _images, _links, knowledge_path
 from knowledge_engine.documents.render import transcript_stem
@@ -1096,15 +1098,17 @@ def write_rich_note(
     taxonomy: TaxonomySnapshot | None = None,
     digest: ConversationDigest | None = None,
     keywords: ChatKeywords | None = None,
+    note: RichNote | None = None,
 ) -> PurePosixPath:
     """Write a chat's rich note into ``vault_root/Knowledge``, its images and sidecar.
 
-    It goes where the DOC-003 note would, so a vault holds one knowledge
-    note per chat whichever template wrote it.
+    Pass ``note`` when it is already built (``stored_rich_notes``); otherwise
+    it is built here from ``digest`` and ``keywords``.
     """
-    note = rich_conversation_note(
-        session, conversation_id, taxonomy=taxonomy, digest=digest, keywords=keywords
-    )
+    if note is None:
+        note = rich_conversation_note(
+            session, conversation_id, taxonomy=taxonomy, digest=digest, keywords=keywords
+        )
     export_attachments(note.media, vault_root, blob_sources(session, store_root))
     title = session.get_one(ConversationRow, conversation_id).title
     relative = knowledge_path(conversation_id, title)
@@ -1112,3 +1116,30 @@ def write_rich_note(
     sidecar = json.dumps(note.meta, indent=2, sort_keys=True) + "\n"
     write_note(vault_root, meta_path(conversation_id, title), sidecar)
     return relative
+
+
+def stored_rich_notes(
+    session: Session,
+    conversation_ids: Sequence[str],
+    *,
+    taxonomy: TaxonomySnapshot | None = None,
+) -> dict[str, RichNote]:
+    """Rich notes for these chats, filled only from digests already stored. Reads only.
+
+    This is what the vault and the project bundle use: no model is asked,
+    so a chat whose digest hasn't run gets a note that says so. Keywords are
+    worked out across every chat in the workspace, because "rare" means rare
+    among all of them, so one chat's note is the same whether it is written
+    alone or with the rest.
+    """
+    digests = {
+        cid: stored_digest(session, load_conversation(session, cid)) for cid in conversation_ids
+    }
+    topics = {cid: [t.text for t in digest.topics] for cid, digest in digests.items() if digest}
+    keywords = workspace_keywords(session, taxonomy=taxonomy, topics=topics)
+    return {
+        cid: rich_conversation_note(
+            session, cid, taxonomy=taxonomy, digest=digests[cid], keywords=keywords.get(cid)
+        )
+        for cid in conversation_ids
+    }

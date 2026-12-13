@@ -15,9 +15,11 @@ Two ways a video gets a transcript:
   and are recorded, not retried.
 
 Transcript text only ever comes from a file or a provider. Nothing here
-writes, summarises or guesses words, and no provider is built in yet:
-YTB-002 defines the contract; ``links/youtube_captions.py`` is the one
-authorised source (INT-002).
+writes, summarises or guesses words. No network provider is built in:
+the YouTube Data API captions provider (INT-002) was deleted on 2026-12-13
+(owner decision RS-3), so transcripts come from files you attach
+(``ke transcript add``). YTB-002 still defines the contract a provider
+would follow.
 
 Talking points:
     - "With the network switch off, asking for a transcript can't reach the

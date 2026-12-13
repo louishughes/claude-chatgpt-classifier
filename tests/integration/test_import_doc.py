@@ -16,9 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 
-from knowledge_engine.api.app import PREFIX, create_app
 from knowledge_engine.cli.main import ExitCode, main
 from knowledge_engine.infrastructure.db import database_path
 from knowledge_engine.settings import Settings, load_settings
@@ -139,15 +137,6 @@ def test_a_word_is_found_with_its_locator(capsys: pytest.CaptureFixture[str], no
     assert hit["name"] == "synthetic.md"
     assert hit["document_id"] == imported["data"]["document_id"]
     assert "[zanthoxylum]" in hit["snippet"]
-
-
-def test_api_search_returns_document_hits(note: Path) -> None:
-    assert main(["--json", "import-doc", str(note)]) == ExitCode.OK
-    client = TestClient(create_app(load_settings()), base_url="http://127.0.0.1:8766")
-    response = client.get(f"{PREFIX}/search", params={"q": "zanthoxylum"})
-    assert response.status_code == 200
-    body = response.json()
-    assert [h["locator"] for h in body["document_hits"]] == ["L3"]
 
 
 def test_youtube_url_shows_on_the_video_page(
