@@ -1,0 +1,238 @@
+{
+  "checks": [
+    {
+      "check": "first import succeeded",
+      "measured": "succeeded",
+      "passed": true
+    },
+    {
+      "check": "every chat read was imported",
+      "measured": "1158/1158",
+      "passed": true
+    },
+    {
+      "check": "first import: 0 failures",
+      "measured": 0,
+      "passed": true
+    },
+    {
+      "check": "first import: source and stored counts agree",
+      "measured": 0,
+      "passed": true
+    },
+    {
+      "check": "second import succeeded",
+      "measured": "succeeded",
+      "passed": true
+    },
+    {
+      "check": "second import: 0 new chats",
+      "measured": {
+        "unchanged": 1158
+      },
+      "passed": true
+    },
+    {
+      "check": "second import: 0 new or changed messages",
+      "measured": {
+        "unchanged": 23836
+      },
+      "passed": true
+    },
+    {
+      "check": "second import: 0 new images",
+      "measured": {
+        "new_assets": 0,
+        "new_blobs": 0,
+        "new_occurrences": 0
+      },
+      "passed": true
+    },
+    {
+      "check": "second import: 0 model calls",
+      "measured": 0,
+      "passed": true
+    },
+    {
+      "check": "second import: no table grew except the import ledger",
+      "measured": {},
+      "passed": true
+    },
+    {
+      "check": "the export was only read",
+      "measured": [
+        true,
+        true
+      ],
+      "passed": true
+    }
+  ],
+  "commit": "7b52918",
+  "first_import": {
+    "asset_problems": 966,
+    "candidate_duplicates": 0,
+    "changed_revisions": 23836,
+    "conversations": {
+      "new": 1158
+    },
+    "failed": 0,
+    "files": {
+      "new": 1158
+    },
+    "format_id": "chatgpt-split-v1",
+    "integrity": {
+      "conversations": {
+        "imported": 1158,
+        "read": 1158
+      },
+      "mismatches": 0,
+      "reconciled": true,
+      "source": {
+        "asset_pointers": 1841,
+        "mapping_nodes": 24994,
+        "messages": 23836
+      },
+      "stored": {
+        "asset_pointers": 1841,
+        "messages": 23836,
+        "nodes": 24994
+      },
+      "unparsed_parts": 1798
+    },
+    "media": {
+      "new_assets": 1710,
+      "new_blobs": 905,
+      "new_occurrences": 2132
+    },
+    "messages": {
+      "new": 23836
+    },
+    "missing_assets": 966,
+    "model_calls_triggered": 0,
+    "new_branches": 283,
+    "raw_observations": 23836,
+    "raw_tree_unchanged": true,
+    "search_indexed": 23836,
+    "seconds": 363.4,
+    "status": "succeeded"
+  },
+  "generated_at": "2026-12-13T19:39:00+00:00",
+  "passed": true,
+  "second_import": {
+    "asset_problems": 966,
+    "candidate_duplicates": 0,
+    "changed_revisions": 0,
+    "conversations": {
+      "unchanged": 1158
+    },
+    "failed": 0,
+    "files": {
+      "reused": 1158
+    },
+    "format_id": "chatgpt-split-v1",
+    "integrity": {
+      "conversations": {
+        "imported": 1158,
+        "read": 1158
+      },
+      "mismatches": 0,
+      "reconciled": true,
+      "source": {
+        "asset_pointers": 1841,
+        "mapping_nodes": 24994,
+        "messages": 23836
+      },
+      "stored": {
+        "asset_pointers": 1841,
+        "messages": 23836,
+        "nodes": 24994
+      },
+      "unparsed_parts": 1798
+    },
+    "media": {
+      "new_assets": 0,
+      "new_blobs": 0,
+      "new_occurrences": 0
+    },
+    "messages": {
+      "unchanged": 23836
+    },
+    "missing_assets": 966,
+    "model_calls_triggered": 0,
+    "new_branches": 0,
+    "raw_observations": 0,
+    "raw_tree_unchanged": true,
+    "search_indexed": 0,
+    "seconds": 56.3,
+    "status": "succeeded"
+  },
+  "table_growth_on_second_import": {
+    "import_batch_files": 1158,
+    "import_batches": 1
+  },
+  "table_rows_after_first_import": {
+    "account_aliases": 8,
+    "account_mentions": 250,
+    "account_reviews": 0,
+    "asset_occurrences": 2132,
+    "classification_labels": 0,
+    "classification_reviews": 0,
+    "classifications": 0,
+    "conversation_relationships": 114,
+    "conversations": 1158,
+    "decision_events": 0,
+    "derived_media_artifacts": 0,
+    "document_blocks": 0,
+    "document_builds": 0,
+    "document_dependencies": 0,
+    "document_links": 0,
+    "document_revisions": 0,
+    "extraction_runs": 0,
+    "graph_edges": 23836,
+    "identity_candidates": 0,
+    "import_batch_files": 1158,
+    "import_batches": 1,
+    "jobs": 0,
+    "knowledge_record_events": 0,
+    "knowledge_records": 0,
+    "link_occurrences": 4920,
+    "link_targets": 1903,
+    "media_assets": 1710,
+    "media_blobs": 905,
+    "message_nodes": 24994,
+    "message_revisions": 23836,
+    "model_outputs": 0,
+    "model_requests": 0,
+    "override_anchors": 0,
+    "project_aliases": 0,
+    "projects": 0,
+    "purge_events": 0,
+    "purge_tombstones": 0,
+    "record_conflict_reviews": 0,
+    "record_conflicts": 0,
+    "record_equivalence_reviews": 0,
+    "record_equivalences": 0,
+    "record_link_reviews": 0,
+    "record_links": 0,
+    "relationship_reviews": 0,
+    "revision_observations": 23836,
+    "segment_overrides": 0,
+    "social_accounts": 8,
+    "source_documents": 0,
+    "source_snapshots": 1158,
+    "stage_invalidations": 0,
+    "taxonomy_aliases": 0,
+    "taxonomy_changes": 0,
+    "taxonomy_proposals": 0,
+    "taxonomy_refresh_packs": 0,
+    "taxonomy_terms": 0,
+    "taxonomy_versions": 0,
+    "transcript_acquisitions": 0,
+    "transcript_cues": 0,
+    "transcript_snapshots": 0,
+    "workspaces": 1,
+    "youtube_mentions": 120,
+    "youtube_videos": 35
+  },
+  "version": "prove-import-v1"
+}
