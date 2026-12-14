@@ -29,7 +29,7 @@ Both already have reference digests written by a separate session that never ope
 | 5 | Unsupported claims | Sentences in generated sections (summary, insights, tensions, next steps) the transcript doesn't support. | **≤ 2 per 10 notes** |
 | 6 | Approved tags present | Over notes whose chat has a settled category: the front matter `tags` holds at least one approved vocabulary term. Counted by code, not by a scorer. | **100%** |
 
-A line **meets its bar** only when every part of it does. The release (restart ticket 8) needs all six.
+A line **meets its bar** only when every part of it does. The release (restart ticket 8) needs all six. **Amended 2026-12-14 by owner decision RS-9:** the release may ship with line 1 (decisions found) below its bar as a stated known gap; the other five still need their bars.
 
 ## Also reported, no bar
 
