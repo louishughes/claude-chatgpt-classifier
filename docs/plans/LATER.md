@@ -9,3 +9,10 @@ Ideas and gaps found during the restart (owner decision RS-1: no new features un
 | The vault doesn't write the rich note's `.meta/` sidecar (only `ke docs chat` and `ke digest run --vault` do) | Nothing reads the sidecar today | Restart ticket 4 |
 | Website fetching (`ke web`, INT-001) is still in the code | Not in the RS-3 cut list; off by default (`network_fetch`) | Restart ticket 4 |
 | `transcript_fetch` egress switch has no provider now | Kept so existing `ke.toml` files still load | Restart ticket 4 |
+
+## From restart ticket 7 (14 Dec)
+
+- **Decisions found is upstream work.** The extractor files the user's picks ("make it X", "use Y") as requirements. A prompt-wording change (knowledge-v3) moved 1 of 23. Next: give the extractor worked examples and judge them on a held-out set, and add a mechanism so a new prompt version's records replace the old ones (today only rule records are hidden by `_prefer_model`). Kept on Louis's PC: private/worktrees/t7 and private/scorecard/t7*.
+- **Proposal status never updates.** All 52 proposals in the 25 scorecard chats show "open", including the 3 with explicit acceptance.
+- **A reversed complaint.** In one chat, what the user said was missing came out as a rejection, so the note shows a "Ruled out" line that contradicts the user.
+
