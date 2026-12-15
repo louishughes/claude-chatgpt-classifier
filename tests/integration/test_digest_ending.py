@@ -132,7 +132,6 @@ def _digest(session: Session, native: str) -> Any:
 @pytest.mark.parametrize(
     ("native", "ending", "status"),
     [
-        ("offer", Ending.ASSISTANT_OFFER, ChatStatus.SETTLED),
         ("question", Ending.USER_QUESTION, ChatStatus.OPEN),
         ("thanks", Ending.USER_DONE, ChatStatus.SETTLED),
     ],
@@ -149,6 +148,15 @@ def test_the_ending_decides_the_status_and_flags_the_change(
     assert digest.status_item.message_ids == (found.message.native_id,)  # type: ignore[union-attr]
     [flag] = [f for f in digest.flags if f.field == "status"]
     assert f"to {status.value}" in flag.reason and ending.value in flag.reason
+
+
+def test_an_unanswered_offer_leaves_the_chat_open(session: Session) -> None:
+    # Restart ticket 7 (owner decision RS-10 and approved test change, 15 Dec
+    # 2026): this case used to expect "settled" (NOTE-019). An offer the user
+    # never took up now leaves the chat open.
+    chat, digest = _digest(session, "offer")
+    assert chat_ending(chat_messages(chat), chat).ending is Ending.ASSISTANT_OFFER
+    assert digest.status is ChatStatus.OPEN
 
 
 def test_no_rule_leaves_the_models_reading_alone(session: Session) -> None:
@@ -198,3 +206,12 @@ def test_a_closing_ask_to_choose_or_confirm_waits_on_the_user(text: str) -> None
 )
 def test_a_plain_offer_or_an_early_which_does_not_wait_on_the_user(text: str) -> None:
     assert not _awaits_user(text)
+
+
+def test_a_closing_list_of_options_waits_on_the_user() -> None:
+    names = "Here are some synthetic names:\n\n1. Alder\n2. Birch\n3. Cedar"
+    assert _awaits_user(names)
+    two = "Two synthetic choices:\n- Alder\n- Birch"
+    assert not _awaits_user(two)  # two lines can be a contrast, not a menu
+    assert _awaits_user("Here is the synthetic draft. Does this colour feel right?")
+    assert _awaits_user("Here is the synthetic list. Let me know what size you want.")

@@ -12,12 +12,15 @@ read:
   reply the assistant gave after it): **settled**;
 * the **last message is the assistant's**, it **delivered something**
   (text before its closing offer, or an image) and it **ends on an offer**
-  ("Want me to…?", "Would you like…", "Let me know if…"): **settled**;
+  ("Want me to…?", "Would you like…", "Let me know if…"): **open**, since
+  the user never took the offer up (owner decision RS-10, 15 Dec 2026; it
+  was "settled" under NOTE-019);
 * the **last message is the user's and asks something** no one answered:
   **open**;
 * the **assistant's closing words ask the user to choose or confirm**
-  ("Which one do you like?", "Does that fix it?") and the user never
-  answered: **open** (owner decision RS-10, restart ticket 7);
+  ("Which one do you like?", "Does that fix it?"), or the message ends on
+  a list of three or more options, and the user never answered: **open**
+  (owner decision RS-10, restart ticket 7);
 * anything else: the model's reading stands.
 
 Some endings leave something open even though nothing is asked (NOTE-023,
@@ -66,7 +69,9 @@ from knowledge_engine.rendering.transcript import StoredConversation
 # note-034-v1: the status is decided once, for the whole chat (digest/status.py).
 # restart-7-v1: an ending that asks the user to choose or confirm is open (owner
 # decision RS-10, 2026-12-15); the "other + settled + late question" row is gone.
-ENDING_VERSION = "restart-7-v1"
+# restart-7-v2: an offer of more that the user never took up is open too, and
+# a closing list of options counts as asking the user to choose (RS-10).
+ENDING_VERSION = "restart-7-v2"
 
 # An offer of more help. Matched only in the assistant's closing sentence.
 _OFFER = re.compile(
@@ -106,8 +111,9 @@ _AWAITS_USER = re.compile(
     r"|\b(?:do|would) you prefer\b|\bfavou?rite\b"
     # Confirm: "does that work / fix it", "let me know if it works",
     # "try this and let me know", "can you confirm", "is this what you wanted".
-    r"|\b(?:does|did|do) (?:that|this|it|these) (?:work|help|fix|solve|look|sound)"
+    r"|\b(?:does|did|do) (?:that|this|it|these)(?: \w+)? (?:work|help|fix|solve|look|sound|feel)"
     r"|\blet me know (?:if|whether|how) (?:that|this|it) (?:works|went|goes|fix|help)"
+    r"|\blet me know (?:what|which)\b"
     r"|\btry (?:that|this|it)\b[^.?!]*\blet me know\b"
     r"|\b(?:can|could) you confirm\b|\bis (?:this|that) what you\b"
     r"|\bhow does (?:that|this) look\b",
@@ -133,7 +139,10 @@ class Ending(StrEnum):
 
 STATUS_FOR = {
     Ending.USER_DONE: ChatStatus.SETTLED,
-    Ending.ASSISTANT_OFFER: ChatStatus.SETTLED,
+    # Owner decision RS-10 (15 Dec 2026): an offer of more that the user
+    # never took up leaves the chat open. This reverses NOTE-019, which
+    # read "Want me to...?" after a delivered result as settled.
+    Ending.ASSISTANT_OFFER: ChatStatus.OPEN,
     Ending.AWAITS_USER: ChatStatus.OPEN,
     Ending.USER_QUESTION: ChatStatus.OPEN,
     Ending.UNSENT_DRAFT: ChatStatus.OPEN,
@@ -164,11 +173,28 @@ def _ends_on_offer(text: str) -> bool:
     return bool(sentences) and _OFFER.search(sentences[-1]) is not None
 
 
+# A line that starts a list item: "- ", "* ", "1. ", "2) ".
+_LIST_ITEM = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+\S")
+_OPTIONS_MIN = 3  # two lines can be a contrast; three or more is a menu
+
+
+def _ends_on_options(text: str) -> bool:
+    # The message ends with a list of options (names, choices) and nothing
+    # after it: the user is left to pick one (owner decision RS-10).
+    lines = [line for line in text.strip().splitlines() if line.strip()]
+    tail = 0
+    for line in reversed(lines):
+        if not _LIST_ITEM.match(line):
+            break
+        tail += 1
+    return tail >= _OPTIONS_MIN
+
+
 def _awaits_user(text: str) -> bool:
     # Only the closing two sentences: a "which one" early in a long answer
     # is part of the answer, not what the chat is waiting on.
     sentences = [s for s in _SENTENCES.split(text.strip()) if s.strip()]
-    return _AWAITS_USER.search(" ".join(sentences[-2:])) is not None
+    return _AWAITS_USER.search(" ".join(sentences[-2:])) is not None or _ends_on_options(text)
 
 
 def _delivered(message: ExtractionMessage, conversation: StoredConversation) -> bool:

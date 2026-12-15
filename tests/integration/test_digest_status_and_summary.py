@@ -144,17 +144,23 @@ def test_a_question_from_earlier_in_the_chat_leaves_the_model_reading(session: S
     assert not any(f.field == "status" for f in digest.flags)
 
 
+# Restart ticket 7 (owner decision RS-10, approved test change, 15 Dec 2026):
+# an unanswered offer is now open; a thank-you still settles the chat.
 @pytest.mark.parametrize(
-    ("native", "ending"), [("offer", Ending.ASSISTANT_OFFER), ("thanks", Ending.USER_DONE)]
+    ("native", "ending", "status"),
+    [
+        ("offer", Ending.ASSISTANT_OFFER, ChatStatus.OPEN),
+        ("thanks", Ending.USER_DONE, ChatStatus.SETTLED),
+    ],
 )
-def test_an_offer_or_a_thank_you_stays_settled(
-    session: Session, native: str, ending: Ending
+def test_an_offer_is_open_and_a_thank_you_settled(
+    session: Session, native: str, ending: Ending, status: ChatStatus
 ) -> None:
     digest = _digest(session, native, at=-1)  # cites the closing message
     cid = _cid(session, native)
     chat = load_conversation(session, cid)
     assert chat_ending(chat_messages(chat), chat).ending is ending
-    assert digest.status is ChatStatus.SETTLED
+    assert digest.status is status
 
 
 def test_a_repeated_sentence_is_said_once(session: Session) -> None:

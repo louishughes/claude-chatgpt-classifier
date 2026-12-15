@@ -179,28 +179,30 @@ def _budget(native: str, parts: int) -> int:
 
 
 def test_the_rule_version_is_bumped() -> None:
-    assert ENDING_VERSION == STATUS_VERSION == "restart-7-v1"
+    assert ENDING_VERSION == STATUS_VERSION == "restart-7-v2"
 
 
 @pytest.mark.parametrize(
     ("native", "said"), [("finished", "settled"), ("finished_said_open", "open")]
 )
-def test_a_finished_chat_with_an_earlier_question_is_settled(
+def test_a_finished_chat_ending_on_an_unanswered_offer_is_open(
     session: Session, native: str, said: str
 ) -> None:
+    # Restart ticket 7 (owner decision RS-10, approved test change, 15 Dec
+    # 2026): this test used to expect "settled" for the closing offer.
     def ask(shown: list[tuple[str, str]]) -> tuple[str, list[tuple[str, str]]]:
         # An earlier question, and the closing offer listed as if unfinished.
         return said, [("Which colour suits a shed?", shown[0][0]),
                       ("A green version?", shown[-1][0])]  # fmt: skip
 
     digest, _ = _digest(session, native, ask)
-    assert digest.status is ChatStatus.SETTLED
-    if said == "settled":
+    assert digest.status is ChatStatus.OPEN
+    if said == "open":
         assert _status_flags(digest) == []
     else:
         [reason] = _status_flags(digest)
         assert reason == (
-            f"changed from open to settled: the chat ends with assistant_offer ({STATUS_VERSION})"
+            f"changed from settled to open: the chat ends with assistant_offer ({STATUS_VERSION})"
         )
         assert digest.status_item is not None
         assert digest.status_item.message_ids == (f"{native}-3",)
