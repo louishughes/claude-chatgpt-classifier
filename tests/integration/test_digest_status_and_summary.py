@@ -129,14 +129,13 @@ def _digest(
     return outcome.digest
 
 
-def test_a_question_left_in_the_last_exchange_keeps_the_chat_open(session: Session) -> None:
+def test_a_question_in_the_last_exchange_no_longer_overrides_the_model(session: Session) -> None:
+    # Restart ticket 7 (owner-approved test change, 15 Dec 2026): the old
+    # "other + settled + late question -> open" row was wrong in all 4 real
+    # chats where it fired, so with an "other" ending the model's reading stands.
     digest = _digest(session, "late", at=-2)  # cites the user's last message
-    assert digest.status is ChatStatus.OPEN
-    assert digest.status_item is not None and digest.status_item.message_ids == ("late-2",)
-    assert any(
-        f.field == "status" and f.reason.startswith("changed from settled to open")
-        for f in digest.flags
-    )
+    assert digest.status is ChatStatus.SETTLED
+    assert not any(f.field == "status" for f in digest.flags)
 
 
 def test_a_question_from_earlier_in_the_chat_leaves_the_model_reading(session: Session) -> None:
@@ -145,17 +144,23 @@ def test_a_question_from_earlier_in_the_chat_leaves_the_model_reading(session: S
     assert not any(f.field == "status" for f in digest.flags)
 
 
+# Restart ticket 7 (owner decision RS-10, approved test change, 15 Dec 2026):
+# an unanswered offer is now open; a thank-you still settles the chat.
 @pytest.mark.parametrize(
-    ("native", "ending"), [("offer", Ending.ASSISTANT_OFFER), ("thanks", Ending.USER_DONE)]
+    ("native", "ending", "status"),
+    [
+        ("offer", Ending.ASSISTANT_OFFER, ChatStatus.OPEN),
+        ("thanks", Ending.USER_DONE, ChatStatus.SETTLED),
+    ],
 )
-def test_an_offer_or_a_thank_you_stays_settled(
-    session: Session, native: str, ending: Ending
+def test_an_offer_is_open_and_a_thank_you_settled(
+    session: Session, native: str, ending: Ending, status: ChatStatus
 ) -> None:
     digest = _digest(session, native, at=-1)  # cites the closing message
     cid = _cid(session, native)
     chat = load_conversation(session, cid)
     assert chat_ending(chat_messages(chat), chat).ending is ending
-    assert digest.status is ChatStatus.SETTLED
+    assert digest.status is status
 
 
 def test_a_repeated_sentence_is_said_once(session: Session) -> None:

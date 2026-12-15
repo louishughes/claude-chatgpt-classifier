@@ -18,7 +18,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from knowledge_engine.digest.contract import ChatStatus
-from knowledge_engine.digest.ending import Ending, chat_ending
+from knowledge_engine.digest.ending import (
+    STATUS_FOR,
+    Ending,
+    _awaits_user,
+    _ends_on_offer,
+    chat_ending,
+)
 from knowledge_engine.digest.stage import DigestStage, chat_messages
 from knowledge_engine.importer.records import ConversationRow
 from knowledge_engine.importer.run import run_import
@@ -132,7 +138,6 @@ def _digest(session: Session, native: str) -> Any:
 @pytest.mark.parametrize(
     ("native", "ending", "status"),
     [
-        ("offer", Ending.ASSISTANT_OFFER, ChatStatus.SETTLED),
         ("question", Ending.USER_QUESTION, ChatStatus.OPEN),
         ("thanks", Ending.USER_DONE, ChatStatus.SETTLED),
     ],
@@ -151,6 +156,15 @@ def test_the_ending_decides_the_status_and_flags_the_change(
     assert f"to {status.value}" in flag.reason and ending.value in flag.reason
 
 
+def test_an_unanswered_offer_leaves_the_chat_open(session: Session) -> None:
+    # Restart ticket 7 (owner decision RS-10 and approved test change, 15 Dec
+    # 2026): this case used to expect "settled" (NOTE-019). An offer the user
+    # never took up now leaves the chat open.
+    chat, digest = _digest(session, "offer")
+    assert chat_ending(chat_messages(chat), chat).ending is Ending.ASSISTANT_OFFER
+    assert digest.status is ChatStatus.OPEN
+
+
 def test_no_rule_leaves_the_models_reading_alone(session: Session) -> None:
     chat, digest = _digest(session, "plain")
     assert chat_ending(chat_messages(chat), chat).ending is Ending.OTHER
@@ -166,3 +180,51 @@ def test_an_offer_with_nothing_delivered_is_not_settled(session: Session) -> Non
         messages[-1].native_id, messages[-1].revision_id, messages[-1].role, "Want me to start?"
     )
     assert chat_ending([messages[0], bare], chat).ending is Ending.OTHER
+
+
+# --- Restart ticket 7: an ending that waits on the user (owner decision RS-10) ---
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Here are three synthetic names: Alder, Birch and Cedar. Which one do you like?",
+        "Here are the options above. Pick one and I'll draft the label.",
+        "I changed the synthetic setting. Does that fix it?",
+        "Try this synthetic patch and let me know if it works.",
+        "Here is the synthetic logo in two styles. Do you prefer the round one or the square?",
+    ],
+)
+def test_a_closing_ask_to_choose_or_confirm_waits_on_the_user(text: str) -> None:
+    assert _awaits_user(text)
+    assert STATUS_FOR[Ending.AWAITS_USER] is ChatStatus.OPEN
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # A plain offer of more help still reads as settled (assistant_offer).
+        "Here is the synthetic shed in blue. Want me to make a green version too?",
+        # "Which" early in a long answer is part of the answer, not the ending.
+        "Which synthetic paint suits a shed depends on the wood. Oil paint lasts longest. "
+        "It needs two coats. Let me know if you need anything else.",
+    ],
+)
+def test_a_plain_offer_or_an_early_which_does_not_wait_on_the_user(text: str) -> None:
+    assert not _awaits_user(text)
+
+
+def test_a_closing_list_of_options_waits_on_the_user() -> None:
+    names = "Here are some synthetic names:\n\n1. Alder\n2. Birch\n3. Cedar"
+    assert _awaits_user(names)
+    two = "Two synthetic choices:\n- Alder\n- Birch"
+    assert not _awaits_user(two)  # two lines can be a contrast, not a menu
+    assert _awaits_user("Here is the synthetic draft. Does this colour feel right?")
+    assert _awaits_user("Here is the synthetic list. Let me know what size you want.")
+
+
+def test_a_closing_next_step_is_an_offer() -> None:
+    # restart-7-v3 (owner decision RS-10): a suggested next step the user
+    # never took up is an offer, so the chat reads as open.
+    assert _ends_on_offer("Here is the synthetic plan. The next step is to sand the shed.")
+    assert not _ends_on_offer("The next step is to sand it. Then paint it twice.")
