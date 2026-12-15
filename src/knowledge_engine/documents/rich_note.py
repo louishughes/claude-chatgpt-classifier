@@ -563,6 +563,24 @@ def _topics_line(topics: Sequence[DigestItem], citer: Citer) -> str:
     return "; ".join(parts)
 
 
+def _not_listed(
+    questions: Sequence[DigestItem], records: Sequence[_Item], chat: StoredConversation
+) -> list[DigestItem]:
+    """The digest's open questions that no question record above already lists.
+
+    Restart ticket 7: the same question often came twice, once as the user's
+    question record and once as the digest's open question, citing the same
+    message. The record is kept (it quotes the user's words); the digest
+    line is dropped when it cites only messages a listed record cites.
+    """
+    cited = {e.revision_id for it in records for e in it.record.evidence}
+    return [
+        q
+        for q in questions
+        if not q.message_ids or not all(chat.revisions.get(m) in cited for m in q.message_ids)
+    ]
+
+
 def _digest_blocks(session: Session, items: Sequence[DigestItem], citer: Citer) -> list[Block]:
     """Digest items as bullets, each with its folded, re-checked evidence."""
     blocks: list[Block] = []
@@ -1007,7 +1025,13 @@ def rich_conversation_note(
         "Open questions",
         "From the chat: asked and not answered",
         [b for it in sorted_.questions for b in _item_blocks(session, it, citer)]
-        + (_digest_blocks(session, digest.open_questions, citer) if digest else []),
+        + (
+            _digest_blocks(
+                session, _not_listed(digest.open_questions, sorted_.questions, chat), citer
+            )
+            if digest
+            else []
+        ),
         "None recorded.",
     )
     blocks += _section(

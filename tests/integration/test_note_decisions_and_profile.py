@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from knowledge_engine.documents.keywords import ChatInput, keyword_candidates, workspace_keywords
 from knowledge_engine.documents.model import DocItem
-from knowledge_engine.documents.rich_note import _Item, _sort, _still_asked
+from knowledge_engine.documents.rich_note import _Item, _not_listed, _sort, _still_asked
 from knowledge_engine.domain.enums import Role
 from knowledge_engine.extraction.records import (
     Acceptance,
@@ -301,3 +301,29 @@ def test_only_late_assistant_questions_and_all_user_questions_stay_open() -> Non
     user_early = _item(60, RecordType.QUESTION, Role.USER, "Synthetic: which paint lasts longest?")
     kept = _still_asked([early_offer, late_offer, user_early], messages)
     assert kept == [late_offer, user_early]
+
+
+def test_a_digest_question_already_listed_as_a_record_is_shown_once() -> None:
+    from types import SimpleNamespace
+    from typing import cast
+
+    from knowledge_engine.digest.contract import FIELD_PROVENANCE, DigestItem
+    from knowledge_engine.rendering.transcript import StoredConversation
+
+    asked = _item(70, RecordType.QUESTION, Role.USER, "Synthetic: which paint lasts longest?")
+    other = _item(71, RecordType.QUESTION, Role.USER, "Synthetic: how many coats?")
+    chat = cast(
+        StoredConversation,
+        SimpleNamespace(revisions={"m70": f"rev_{70:032d}", "m71": f"rev_{71:032d}"}),
+    )
+
+    def digest_q(native: str, record: _Item) -> DigestItem:
+        return DigestItem(
+            text="Synthetic open question.",
+            provenance=FIELD_PROVENANCE["open_questions"],
+            message_ids=(native,),
+            evidence=record.record.evidence,
+        )
+
+    same, different = digest_q("m70", asked), digest_q("m71", other)
+    assert _not_listed([same, different], [asked], chat) == [different]
