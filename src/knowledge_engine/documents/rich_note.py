@@ -581,11 +581,16 @@ def _not_listed(
     ]
 
 
-def _digest_blocks(session: Session, items: Sequence[DigestItem], citer: Citer) -> list[Block]:
-    """Digest items as bullets, each with its folded, re-checked evidence."""
+def _digest_blocks(
+    session: Session, items: Sequence[DigestItem], citer: Citer, prefix: str = ""
+) -> list[Block]:
+    """Digest items as bullets, each with its folded, re-checked evidence.
+
+    ``prefix`` (already Markdown-safe) goes before each line, e.g. "Suggested: ".
+    """
     blocks: list[Block] = []
     for item in items:
-        blocks.append(BulletList((_digest_line(item, citer),), trusted=True))
+        blocks.append(BulletList((prefix + _digest_line(item, citer),), trusted=True))
         box = _evidence_callout(session, item.evidence, citer)
         if box is not None:
             blocks.append(box)
@@ -1053,6 +1058,18 @@ def rich_conversation_note(
     for title, name in generated:
         if digest is None:
             blocks += _section(title, provenance, [], waiting)
+        elif name == "next_steps":
+            # Restart ticket 7: the digest's next steps are the model's own
+            # ideas (its prompt says so), and 25 of 27 on the scorecard cite
+            # only an assistant message. Written as plain imperatives they
+            # read like things the chat agreed, which scorers flagged as
+            # unsupported claims. Each is now labelled as a suggestion.
+            blocks += _section(
+                title,
+                f"{provenance}: suggested follow-up, not from the chat",
+                _digest_blocks(session, digest.next_steps, citer, prefix="Suggested: "),
+                "None in this chat.",
+            )
         else:
             items_ = getattr(digest, name)
             blocks += _section(

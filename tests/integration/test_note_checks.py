@@ -227,3 +227,12 @@ def test_cli_rubric_reports_counts_and_fails_nothing(
     assert code == 0, payload
     assert payload["data"]["notes"] == 1 and payload["data"]["passed"] == 1
     assert payload["data"]["checks"]["citations_real"]["pass"] == 1
+
+
+def test_next_steps_are_labelled_as_suggestions(world: World) -> None:
+    # Restart ticket 7: the digest's next steps are the model's ideas, so each
+    # line says so instead of reading like something the chat agreed.
+    part = world.text.split("\n## Next steps\n", 1)[1].split("\n## ", 1)[0]
+    assert "suggested follow-up, not from the chat" in part
+    bullets = [line for line in part.splitlines() if line.startswith("- ")]
+    assert bullets and all(line.startswith("- Suggested: ") for line in bullets)
