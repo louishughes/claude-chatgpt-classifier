@@ -97,3 +97,12 @@ in the answer key.
 **Noise lines** ranged 29–50 on byte-identical notes, so that measure is
 scorer variation and is not compared between runs.
 
+### Open questions runs (15 Dec)
+
+| Run | Change | Open-question lines | Found | Real | Unsupported |
+|---|---|---|---|---|---|
+| t7q1 | assistant questions only from the last exchange; quote the closing ask | 44 → 31 | 10/17, 10/17 | 15/31, 18/31 | 8, 7 |
+| t7q2 | a question listed once when a record and the digest cite the same message | 31 → 27 | 9/17, 10/17 | **18/27, 17/27** | 6, 7 |
+
+The two t7q2 scorers agreed on 5 unsupported claims; 3 more were flagged by only one of them. Owner decision RS-12: "found" ships as a known gap.
+

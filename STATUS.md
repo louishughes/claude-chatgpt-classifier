@@ -19,7 +19,7 @@
 | Area | Latest real number | What's missing | Restart ticket |
 |---|---|---|---|
 | Browse and search | Used to build the gold sets; no scored check | Shown in the release demo | 8 |
-| Chat notes (AI digest) | Frozen 25-chat scorecard, 15 Dec: status right 68% (was 40%; bar 80%, known gap RS-11), decisions found about 30% (bar 80%, known gap RS-9), open questions found about 50% (bar 70%), unsupported claims 0.4–2.8 per 10 notes (bar 2) | Open questions next, re-score the same 25 chats | 7 |
+| Chat notes (AI digest) | Frozen 25-chat scorecard, 15 Dec: status right 68% (was 40%; bar 80%, known gap RS-11), decisions found about 30% (bar 80%, known gap RS-9), open questions found 53–59% (bar 70%, known gap RS-12) with 63–67% of listed ones real (bar 50%), unsupported claims 0.4–2.8 per 10 notes (bar 2) | Open questions next, re-score the same 25 chats | 7 |
 | Recall CLI, master notes, Ask page, timeline | Synthetic fixtures only | Waits until after the first release | later |
 
 Pass 1 source: [`NOTE-013_LADDER.md`](docs/evaluation/NOTE-013_LADDER.md). About 390 of the 1,158 chats have been through the AI steps; those results live only in the private folder on Louis's PC.
