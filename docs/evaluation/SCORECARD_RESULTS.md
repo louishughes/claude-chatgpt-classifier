@@ -97,3 +97,26 @@ in the answer key.
 **Noise lines** ranged 29–50 on byte-identical notes, so that measure is
 scorer variation and is not compared between runs.
 
+### Open questions runs (15 Dec)
+
+| Run | Change | Open-question lines | Found | Real | Unsupported |
+|---|---|---|---|---|---|
+| t7q1 | assistant questions only from the last exchange; quote the closing ask | 44 → 31 | 10/17, 10/17 | 15/31, 18/31 | 8, 7 |
+| t7q2 | a question listed once when a record and the digest cite the same message | 31 → 27 | 9/17, 10/17 | **18/27, 17/27** | 6, 7 |
+
+The two t7q2 scorers agreed on 5 unsupported claims; 3 more were flagged by only one of them. Owner decision RS-12: "found" ships as a known gap.
+
+### Unsupported claims run (15 Dec) — final ticket 7 run
+
+| Run | Change | Unsupported (A, B) | Agreed / disputed |
+|---|---|---|---|
+| t7u1 | the digest's next steps are labelled "Suggested:" (they are the model's ideas) | **2, 3** (bar ≤ 5 per 25) | 2 agreed (one chat's summary and card), 1 disputed; 0 in Next steps (was 5) |
+
+**All six lines at the end of restart ticket 7 (t7u1, scorers A/B):**
+decisions found 8–9 of 43 (known gap, RS-9; invented 1, within bar) · open
+questions found 9–10 of 17 (known gap, RS-12), real 52–70% (pass) · status
+right 17 of 25, 68% (known gap, RS-11) · category right 24 of 24 (pass) ·
+unsupported claims 2–3 per 25 notes (pass) · approved tags 24 of 24 (pass, by
+code). Baseline was 1 of 6 lines passing; now 3 pass outright, line 2's
+"real" part passes, and three parts are owner-accepted known gaps.
+
