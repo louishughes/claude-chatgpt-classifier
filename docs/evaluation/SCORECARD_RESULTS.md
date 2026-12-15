@@ -70,3 +70,30 @@ as the engine's digest step, not a different model: a known limit.
   the same temporary folder, and one of B's scripts ran once during A's run.
   A rebuilt its own copy and re-wrote its output; no chat has identical
   scores in A and B. Later scorers each get their own private folder.
+
+## Restart ticket 7 runs (counts only)
+
+All renders used stored answers with 0 model calls unless stated. Two
+separate scorer sessions per run unless stated. Code-only counts in brackets.
+
+| Run | Date | Change | Decisions strict / mapped | Open q. found / real | Status right | Unsupported | Tags |
+|---|---|---|---|---|---|---|---|
+| t7 (copy of workspace) | 14 Dec | knowledge-v3 extractor prompt, 50 chats re-extracted on the subscription (119 requests, 0 failures) | 9/43, 9/43 · 13, 10 | 8/17, 8/17 · 19/36, 17/36 | 10/25, 10/25 | 6, 6 | 24/24 |
+| t7b | 14 Dec | promote picks in the note (safe rule) | [notes byte-identical to t7; not scored] | | | | |
+| t7c-v2 | 14 Dec | count "make it X" (RS-8) | 8/43, 8/43 · 13, 12 | 8/17, 8/17 · 23/41, 18/41 | 10/25, 10/25 | 3, 5 | 24/24 |
+| t7s | 15 Dec | status: remove the wrong late-question rule, add `awaits_user` (RS-10) | 9/43, 9/43 · 14, 14 | 9/17, 8/17 · 19/41, 18/41 | **14/25**, 14/25 | 5, 1 | 24/24 |
+| t7s2 | 15 Dec | status: unanswered offers and closing option lists are open | 8/43, 8/43 · 14, 13 | 9/17, 9/17 · 18/44, 23/44 | **17/25 (68%)**, 17/25 | 5, 7 | 24/24 |
+| t7s3 | 15 Dec | status: a closing "next step is" is an offer | [notes byte-identical to t7s2; scores stand] | | 17/25 | | |
+
+None of the decisions attempts was merged (owner decision RS-9). The status
+rules of t7s3 ship (owner decision RS-11). Category stayed 24/24 and invented
+decisions stayed at 1 in every run.
+
+**Overreach check (status rules, all 280 chats with a stored digest):** open
+27% → 39%; 96 chats changed status (65 to open, 31 to settled). On the
+scorecard, 3 of the 9 chats caught by the new offer/ask endings were settled
+in the answer key.
+
+**Noise lines** ranged 29–50 on byte-identical notes, so that measure is
+scorer variation and is not compared between runs.
+
