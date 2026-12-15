@@ -120,6 +120,25 @@ APPEND_ONLY_TRIGGERS = (
 )
 
 
+# The order steps read in when nothing else tells them apart (see ``timeline``).
+_STEP_RANK = {
+    t.value: n
+    for n, t in enumerate(
+        (
+            Transition.PROPOSES,
+            Transition.ACCEPTS,
+            Transition.REJECTS,
+            Transition.CLARIFIES,
+            Transition.REVISES,
+            Transition.SUPERSEDES,
+            Transition.CONTRADICTS,
+            Transition.RELATED_TO,
+            Transition.REVOKES,
+        )
+    )
+}
+
+
 class TransitionError(ValueError):
     """An event the timeline refuses."""
 
@@ -362,6 +381,11 @@ def timeline(session: Session, record_ids: Iterable[str] | None = None) -> list[
             r.happened_at is None,
             r.happened_at or 0.0,
             r.created_at,
+            # Two events recorded in the same instant (Windows' clock is
+            # coarse, so this happens in one transaction) keep the order a
+            # history reads in: an offer before its answer, then later steps.
+            # Before this, the random event ID decided, and CI was flaky.
+            _STEP_RANK.get(r.predicate, len(_STEP_RANK)),
             r.event_id,
         ),
     )
