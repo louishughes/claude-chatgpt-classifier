@@ -23,24 +23,30 @@ Row   Ending                               Open question in the last   Status
 ====  ===================================  ==========================  ==============
 1     user_done ("thanks, that's done")    ignored                     settled
 2     user_question, unsent_draft,         ignored                     open
-      report_back, put_off
+      report_back, put_off, awaits_user
 3     assistant_offer (a result, then      yes, citing more than the   open
       "Want me to...?")                    closing offer
 4     assistant_offer                      no (or only the offer)      settled
-5     other, and the model said settled    yes                         open
-6     other, anything else                 any                         the model's
+5     other                                any                         the model's
                                                                        reading
 ====  ===================================  ==========================  ==============
 
 Row 3 and row 4 look at each question on its own: a question that cites
 only the closing offer is the offer itself ("Want me to do another?"),
 which is not unfinished business, and an unrelated earlier question can't
-change that. Row 6 leaves "open", "abandoned" and a missing status alone:
+change that. Row 5 leaves "open", "abandoned" and a missing status alone:
 with no rule, the model's reading of the whole chat is the best we have.
 
 When the decision differs from what the model said, the new status cites
 the message that decided it and one flag says what changed and why. The
 model's answer is never re-requested: the rule runs on stored answers.
+
+Restart ticket 7 (15 Dec 2026) removed the old row 5 ("other", the model
+said settled, and an open question cites the last exchange: open). On the
+25-chat scorecard it fired in 4 chats and was wrong in all 4: the result had
+been delivered, and the question it relied on was the model's own loose
+end, not something the user was waiting on. The model's reading now stands.
+The same ticket added ``awaits_user`` to row 2 (owner decision RS-10).
 
 Talking points:
     - "Status is decided once, from how the whole chat ends, after the
@@ -118,13 +124,12 @@ def decide_status(
     wanted: ChatStatus | None = None
     by: ExtractionMessage | None = None
     why = ""
-    if found.ending in STATUS_FOR:  # rows 1, 2 and 4
+    if found.ending in STATUS_FOR:  # rows 1, 2 and 4 (row 5: no rule)
         wanted, by = STATUS_FOR[found.ending], found.message
         why = f"the chat ends with {found.ending.value}"
-    if found.ending in (Ending.ASSISTANT_OFFER, Ending.OTHER):  # rows 3 and 5
-        offer = found.message if found.ending is Ending.ASSISTANT_OFFER else None
-        late = _last_exchange_cite(questions, messages, offer.native_id if offer else None)
-        if late is not None and (offer is not None or said is ChatStatus.SETTLED):
+    if found.ending is Ending.ASSISTANT_OFFER and found.message is not None:  # row 3
+        late = _last_exchange_cite(questions, messages, found.message.native_id)
+        if late is not None:
             wanted, by = ChatStatus.OPEN, late
             why = "an open question cites the last exchange"
     if wanted is None or by is None or wanted is said:

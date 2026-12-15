@@ -179,7 +179,7 @@ def _budget(native: str, parts: int) -> int:
 
 
 def test_the_rule_version_is_bumped() -> None:
-    assert ENDING_VERSION == STATUS_VERSION == "note-034-v1"
+    assert ENDING_VERSION == STATUS_VERSION == "restart-7-v1"
 
 
 @pytest.mark.parametrize(
@@ -228,7 +228,9 @@ def _per_message_questions(said: str) -> Asker:
     return ask
 
 
-def test_a_long_chat_whose_last_question_was_cut_by_the_merge_is_open(session: Session) -> None:
+def test_a_long_chat_ending_other_keeps_the_models_settled(session: Session) -> None:
+    # Restart ticket 7 (owner-approved test change, 15 Dec 2026): this test
+    # used to expect "open" from the removed "other + late question" row.
     digest, parts = _digest(
         session, "long_open", _per_message_questions("settled"), _budget("long_open", 3)
     )
@@ -236,10 +238,8 @@ def test_a_long_chat_whose_last_question_was_cut_by_the_merge_is_open(session: S
     last_user = f"long_open-{len(LONG_OPEN) - 2}"
     # The merge keeps the first 8 questions; the last part's is not among them.
     assert all(last_user not in q.message_ids for q in digest.open_questions)
-    assert digest.status is ChatStatus.OPEN
-    assert digest.status_item is not None and digest.status_item.message_ids == (last_user,)
-    [reason] = _status_flags(digest)
-    assert reason.startswith("changed from settled to open: an open question cites the last")
+    assert digest.status is ChatStatus.SETTLED
+    assert _status_flags(digest) == []
 
 
 def test_a_long_chat_ending_in_thanks_is_settled_once(session: Session) -> None:

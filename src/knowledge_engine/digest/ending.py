@@ -15,6 +15,9 @@ read:
   ("Want me to…?", "Would you like…", "Let me know if…"): **settled**;
 * the **last message is the user's and asks something** no one answered:
   **open**;
+* the **assistant's closing words ask the user to choose or confirm**
+  ("Which one do you like?", "Does that fix it?") and the user never
+  answered: **open** (owner decision RS-10, restart ticket 7);
 * anything else: the model's reading stands.
 
 Some endings leave something open even though nothing is asked (NOTE-023,
@@ -61,7 +64,9 @@ from knowledge_engine.rendering.transcript import StoredConversation
 
 # note-023-v1: drafts, report-backs; note-028-v1: open questions keep a chat open;
 # note-034-v1: the status is decided once, for the whole chat (digest/status.py).
-ENDING_VERSION = "note-034-v1"
+# restart-7-v1: an ending that asks the user to choose or confirm is open (owner
+# decision RS-10, 2026-12-15); the "other + settled + late question" row is gone.
+ENDING_VERSION = "restart-7-v1"
 
 # An offer of more help. Matched only in the assistant's closing sentence.
 _OFFER = re.compile(
@@ -87,6 +92,27 @@ _PUT_OFF = re.compile(
     r"come back to (this|it|you)|decide (tomorrow|next week|after))\b|\bdecide later\b",
     re.IGNORECASE,
 )
+# The assistant's closing words ask the user to CHOOSE or CONFIRM something
+# (owner decision RS-10, 15 Dec 2026: such a chat is open until the user
+# answers). This is narrower than an offer of more help ("Want me to make a
+# green version too?"), which still reads as settled: the scorecard showed
+# chats ending on a plain offer split both ways, while every chat ending on
+# "which one do you like?" or "does that fix it?" was open in the answer key.
+_AWAITS_USER = re.compile(
+    # Choose: "which one / which of these / which do you ...", "pick one",
+    # "any of these", "do you prefer", "your favourite".
+    r"\bwhich (?:one|ones|of (?:these|them|the)|option|version|name|do you|would you|you'?d)\b"
+    r"|\b(?:pick|choose) (?:one|from|between|your|a)\b|\bany of (?:these|them)\b"
+    r"|\b(?:do|would) you prefer\b|\bfavou?rite\b"
+    # Confirm: "does that work / fix it", "let me know if it works",
+    # "try this and let me know", "can you confirm", "is this what you wanted".
+    r"|\b(?:does|did|do) (?:that|this|it|these) (?:work|help|fix|solve|look|sound)"
+    r"|\blet me know (?:if|whether|how) (?:that|this|it) (?:works|went|goes|fix|help)"
+    r"|\btry (?:that|this|it)\b[^.?!]*\blet me know\b"
+    r"|\b(?:can|could) you confirm\b|\bis (?:this|that) what you\b"
+    r"|\bhow does (?:that|this) look\b",
+    re.IGNORECASE,
+)
 _SENTENCES = re.compile(r"(?<=[.!?])\s+")
 _WORD_START = re.compile(r"(?<!\S)\S")
 _DONE_MAX_CHARS = 80  # a thank-you longer than this is probably a new request
@@ -97,6 +123,7 @@ class Ending(StrEnum):
 
     USER_DONE = "user_done"  # the user said thanks or done
     ASSISTANT_OFFER = "assistant_offer"  # a result, then an offer of more
+    AWAITS_USER = "awaits_user"  # the assistant asked the user to choose or confirm
     USER_QUESTION = "user_question"  # the user asked and no one answered
     UNSENT_DRAFT = "unsent_draft"  # the assistant drafted something to send
     REPORT_BACK = "report_back"  # the user will come back with news
@@ -107,6 +134,7 @@ class Ending(StrEnum):
 STATUS_FOR = {
     Ending.USER_DONE: ChatStatus.SETTLED,
     Ending.ASSISTANT_OFFER: ChatStatus.SETTLED,
+    Ending.AWAITS_USER: ChatStatus.OPEN,
     Ending.USER_QUESTION: ChatStatus.OPEN,
     Ending.UNSENT_DRAFT: ChatStatus.OPEN,
     Ending.REPORT_BACK: ChatStatus.OPEN,
@@ -117,6 +145,7 @@ STATUS_FOR = {
 OPEN_QUESTION_FOR = {
     Ending.USER_QUESTION: "{}",
     Ending.UNSENT_DRAFT: "The draft in the last message isn't confirmed as sent.",
+    Ending.AWAITS_USER: "The assistant asked the user to choose or confirm; the chat has no reply.",
     Ending.REPORT_BACK: "The user said they would report back; the chat has no follow-up.",
     Ending.PUT_OFF: "The user left the choice for later; the chat doesn't record it.",
 }
@@ -133,6 +162,13 @@ class ChatEnding:
 def _ends_on_offer(text: str) -> bool:
     sentences = [s for s in _SENTENCES.split(text.strip()) if s.strip()]
     return bool(sentences) and _OFFER.search(sentences[-1]) is not None
+
+
+def _awaits_user(text: str) -> bool:
+    # Only the closing two sentences: a "which one" early in a long answer
+    # is part of the answer, not what the chat is waiting on.
+    sentences = [s for s in _SENTENCES.split(text.strip()) if s.strip()]
+    return _AWAITS_USER.search(" ".join(sentences[-2:])) is not None
 
 
 def _delivered(message: ExtractionMessage, conversation: StoredConversation) -> bool:
@@ -173,6 +209,8 @@ def chat_ending(messages: list[ExtractionMessage], conversation: StoredConversat
             return ChatEnding(Ending.REPORT_BACK, last_user)
         if _PUT_OFF.search(last_user.text):
             return ChatEnding(Ending.PUT_OFF, last_user)
+    if last.role is Role.ASSISTANT and _awaits_user(last.text):
+        return ChatEnding(Ending.AWAITS_USER, last)
     if last.role is Role.ASSISTANT and _ends_on_offer(last.text):
         previous = messages[-2] if len(messages) > 1 else None
         if _delivered(last, conversation) or (

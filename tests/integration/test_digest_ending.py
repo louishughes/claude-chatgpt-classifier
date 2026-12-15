@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from knowledge_engine.digest.contract import ChatStatus
-from knowledge_engine.digest.ending import Ending, chat_ending
+from knowledge_engine.digest.ending import STATUS_FOR, Ending, _awaits_user, chat_ending
 from knowledge_engine.digest.stage import DigestStage, chat_messages
 from knowledge_engine.importer.records import ConversationRow
 from knowledge_engine.importer.run import run_import
@@ -166,3 +166,35 @@ def test_an_offer_with_nothing_delivered_is_not_settled(session: Session) -> Non
         messages[-1].native_id, messages[-1].revision_id, messages[-1].role, "Want me to start?"
     )
     assert chat_ending([messages[0], bare], chat).ending is Ending.OTHER
+
+
+# --- Restart ticket 7: an ending that waits on the user (owner decision RS-10) ---
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Here are three synthetic names: Alder, Birch and Cedar. Which one do you like?",
+        "Here are the options above. Pick one and I'll draft the label.",
+        "I changed the synthetic setting. Does that fix it?",
+        "Try this synthetic patch and let me know if it works.",
+        "Here is the synthetic logo in two styles. Do you prefer the round one or the square?",
+    ],
+)
+def test_a_closing_ask_to_choose_or_confirm_waits_on_the_user(text: str) -> None:
+    assert _awaits_user(text)
+    assert STATUS_FOR[Ending.AWAITS_USER] is ChatStatus.OPEN
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # A plain offer of more help still reads as settled (assistant_offer).
+        "Here is the synthetic shed in blue. Want me to make a green version too?",
+        # "Which" early in a long answer is part of the answer, not the ending.
+        "Which synthetic paint suits a shed depends on the wood. Oil paint lasts longest. "
+        "It needs two coats. Let me know if you need anything else.",
+    ],
+)
+def test_a_plain_offer_or_an_early_which_does_not_wait_on_the_user(text: str) -> None:
+    assert not _awaits_user(text)
