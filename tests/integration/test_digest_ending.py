@@ -18,7 +18,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from knowledge_engine.digest.contract import ChatStatus
-from knowledge_engine.digest.ending import STATUS_FOR, Ending, _awaits_user, chat_ending
+from knowledge_engine.digest.ending import (
+    STATUS_FOR,
+    Ending,
+    _awaits_user,
+    _ends_on_offer,
+    chat_ending,
+)
 from knowledge_engine.digest.stage import DigestStage, chat_messages
 from knowledge_engine.importer.records import ConversationRow
 from knowledge_engine.importer.run import run_import
@@ -215,3 +221,10 @@ def test_a_closing_list_of_options_waits_on_the_user() -> None:
     assert not _awaits_user(two)  # two lines can be a contrast, not a menu
     assert _awaits_user("Here is the synthetic draft. Does this colour feel right?")
     assert _awaits_user("Here is the synthetic list. Let me know what size you want.")
+
+
+def test_a_closing_next_step_is_an_offer() -> None:
+    # restart-7-v3 (owner decision RS-10): a suggested next step the user
+    # never took up is an offer, so the chat reads as open.
+    assert _ends_on_offer("Here is the synthetic plan. The next step is to sand the shed.")
+    assert not _ends_on_offer("The next step is to sand it. Then paint it twice.")

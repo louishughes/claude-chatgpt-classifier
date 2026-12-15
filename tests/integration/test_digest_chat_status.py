@@ -179,7 +179,7 @@ def _budget(native: str, parts: int) -> int:
 
 
 def test_the_rule_version_is_bumped() -> None:
-    assert ENDING_VERSION == STATUS_VERSION == "restart-7-v2"
+    assert ENDING_VERSION == STATUS_VERSION == "restart-7-v3"
 
 
 @pytest.mark.parametrize(

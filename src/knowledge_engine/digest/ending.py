@@ -71,13 +71,17 @@ from knowledge_engine.rendering.transcript import StoredConversation
 # decision RS-10, 2026-12-15); the "other + settled + late question" row is gone.
 # restart-7-v2: an offer of more that the user never took up is open too, and
 # a closing list of options counts as asking the user to choose (RS-10).
-ENDING_VERSION = "restart-7-v2"
+# restart-7-v3: "the next step is..." at the close is an offer (RS-10).
+ENDING_VERSION = "restart-7-v3"
 
 # An offer of more help. Matched only in the assistant's closing sentence.
 _OFFER = re.compile(
     r"\b(want me to|would you like( me)? to|would you like|do you want me to|shall i|"
     r"should i (also|go ahead)|if you('d| would)? like|if you want|let me know if|"
-    r"happy to (help|make|adjust|create)|i can also)\b",
+    r"happy to (help|make|adjust|create)|i can also|"
+    # restart-7-v3: a suggested next step is an offer too (owner decision
+    # RS-10: an offer the user never took up leaves the chat open).
+    r"(the|a good|your) next (step|move) (is|would be|could be))\b",
     re.IGNORECASE,
 )
 # A thank-you or sign-off from the user, as the whole of a short message.
