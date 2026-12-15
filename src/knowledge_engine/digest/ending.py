@@ -291,6 +291,10 @@ def ending_questions(
     wording = OPEN_QUESTION_FOR.get(found.ending)
     if wording is None or found.message is None:
         return digest
+    if found.ending is Ending.AWAITS_USER and "?" in found.message.text:
+        # Quote the assistant's own closing question: a generic line ("asked
+        # the user to choose or confirm") was judged too vague to be useful.
+        wording = "{}"
     if any(found.message.native_id in q.message_ids for q in digest.open_questions):
         return digest
     cited = status_item(ChatStatus.OPEN, found.message)

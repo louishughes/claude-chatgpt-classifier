@@ -77,12 +77,14 @@ from knowledge_engine.documents.keywords import ChatKeywords, shown_keywords, wo
 from knowledge_engine.documents.model import DocItem, DocumentKind, build_document
 from knowledge_engine.documents.notes import _branches, _images, _links, knowledge_path
 from knowledge_engine.documents.render import transcript_stem
+from knowledge_engine.domain.enums import Role
 from knowledge_engine.domain.models import EvidenceRef
 from knowledge_engine.extraction.action_status import ActionStatus, action_status
 from knowledge_engine.extraction.records import Acceptance, KnowledgeRecord
 from knowledge_engine.extraction.runner import DONE as RUN_DONE
 from knowledge_engine.extraction.runner import ExtractionRunRow
 from knowledge_engine.extraction.store import KnowledgeRecordRow
+from knowledge_engine.extraction.text import ExtractionMessage
 from knowledge_engine.importer.records import ConversationRow
 from knowledge_engine.reconciliation.equivalence import Basis, find_candidates
 from knowledge_engine.reconciliation.relations import LinkState, Predicate, links_of
@@ -474,6 +476,26 @@ def _sort(items: Sequence[_Item]) -> _Sorted:
     return out
 
 
+def _still_asked(questions: list[_Item], messages: Sequence[ExtractionMessage]) -> list[_Item]:
+    """The question records worth listing as open (restart ticket 7).
+
+    An assistant's question from the middle of a chat ("Shall I add a
+    border?") was almost always answered by what came next or was only a
+    turn of phrase: on the 25-chat scorecard, 13 such lines were listed and
+    none was a real open question. So an assistant-held question is kept
+    only when it cites the chat's last exchange (the user's last message or
+    anything after it), the same window ``digest/status.py`` reads. The
+    user's own questions are always kept.
+    """
+    users = [n for n, m in enumerate(messages) if m.role is Role.USER]
+    late = {m.revision_id for m in messages[users[-1] if users else 0 :]}
+    return [
+        it
+        for it in questions
+        if it.item.actor != "assistant" or any(e.revision_id in late for e in it.record.evidence)
+    ]
+
+
 _ACTION_STATUS = {
     ActionStatus.OPEN: "Open",
     ActionStatus.REPORTED_DONE: "Reported done",
@@ -856,6 +878,7 @@ def rich_conversation_note(
     )
     items, folded = _collapse(items, citer)
     sorted_ = _sort(items)
+    sorted_ = replace(sorted_, questions=_still_asked(sorted_.questions, chat_messages(chat)))
     labels = chat_labels(session, chat, taxonomy)
     links = related_links(session, [conversation_id])
     related, related_notes = _related_lines(session, links, conversation_id)

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from knowledge_engine.documents.keywords import ChatInput, keyword_candidates, workspace_keywords
 from knowledge_engine.documents.model import DocItem
-from knowledge_engine.documents.rich_note import _Item, _sort
+from knowledge_engine.documents.rich_note import _Item, _sort, _still_asked
 from knowledge_engine.domain.enums import Role
 from knowledge_engine.extraction.records import (
     Acceptance,
@@ -286,3 +286,18 @@ def test_a_question_negation_hedge_or_third_party_is_not_a_users_choice(text: st
 def test_more_ways_of_stating_a_choice_are_decisions(text: str) -> None:
     said = _item(21, RecordType.PREFERENCE, Role.USER, text)
     assert _sort([said]).decisions == [said]
+
+
+# --- Restart ticket 7: which question records are still open ----------------
+
+
+def test_only_late_assistant_questions_and_all_user_questions_stay_open() -> None:
+    messages = [
+        ExtractionMessage(f"m{n}", f"rev_{n:032d}", role, f"Synthetic message {n}?")
+        for n, role in enumerate((Role.USER, Role.ASSISTANT, Role.USER, Role.ASSISTANT), start=60)
+    ]
+    early_offer = _item(61, RecordType.QUESTION, Role.ASSISTANT, "Synthetic: shall I add a border?")
+    late_offer = _item(63, RecordType.QUESTION, Role.ASSISTANT, "Synthetic: want a green one too?")
+    user_early = _item(60, RecordType.QUESTION, Role.USER, "Synthetic: which paint lasts longest?")
+    kept = _still_asked([early_offer, late_offer, user_early], messages)
+    assert kept == [late_offer, user_early]
