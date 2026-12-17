@@ -1,6 +1,6 @@
 # CLAUDE.md — Knowledge Engine / Claude Code Repository Rules
 
-> **Status (2026-12-13):** the engine is built (`src/knowledge_engine/`) and the October spec audit is finished. Work now follows the owner's restart decisions RS-1..RS-7 in `docs/reviews/OPEN_DECISIONS.md`: no new features, one ticket per PR in the restart order, and a ticket is done only when its finish line is shown on real chats with counts saved to the repo. **First instruction:** read `AGENTS.md`, `README.md` and `STATUS.md`.
+> **Status (2026-12-17):** release 0.2.0 is merged on `main` (restart tickets 1–8 done) and waits only for Louis's demo and the `v0.2.0` tag (#434). Work follows the owner's restart decisions RS-1..RS-12 in `docs/reviews/OPEN_DECISIONS.md`: one ticket per PR, a ticket is done only when its finish line is shown on real chats with counts saved to the repo, and nothing after the release starts until Louis picks the order. **First instruction:** read `docs/HANDOFF.md`, then `AGENTS.md`, `README.md` and `STATUS.md`.
 
 ## 1. Repository layout and authority
 
@@ -25,7 +25,7 @@ The repository root contains (the `src/` and `tests/` trees exist now):
 ├── raw/                              # REAL, PRIVATE, READ-ONLY source material
 │   ├── ...                           # Conversation exports, JSON, ZIP, Markdown, images, assets
 │   └── ...
-└── src/, tests/, ...                 # Not assumed to exist before implementation
+└── src/, tests/, ...                 # The engine and its tests (exist since M1)
 ```
 
 Do **not** treat this example tree as a license to move files. Inspect actual paths. `docs/` may contain nested `docs/`, `prompts/`, `.claude/skills/`, `.agents/skills/`, `docs/adr/`, and `.agent-history/` from the original package. Catalogue all of them, report duplicates/contradictions, and establish canonical root locations as an explicit plan item.

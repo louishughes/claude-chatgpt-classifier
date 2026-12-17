@@ -1,6 +1,6 @@
 # Later list
 
-Ideas and gaps found during the restart (owner decision RS-1: no new features until restart ticket 8 is done). Nothing here is approved work. Each item says where it came from.
+Ideas and gaps found during the restart (owner decision RS-1: no new features until restart ticket 8 is done). Nothing here is approved work. Each item says where it came from. Since the 2026-12-17 handoff every item has a GitHub Issue (labelled `needs-triage` until Louis picks the post-release order): ticket 4 leftovers #442, related-chat evidence #440, decisions found #435, proposal status #438, reversed complaint #439.
 
 | Item | Why it's here | Found in |
 |---|---|---|

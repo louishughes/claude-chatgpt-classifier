@@ -56,6 +56,13 @@ Louis answered the seven decisions in the deep-dive report "ChatGPT Classifier d
 
 **Ticket 1 record.** PR #421 (audit clean-up) and #423 (deep-dive diary) were merged on 2026-12-13 with all CI checks green on Linux and Windows. PR #422 (claims-check diary) was closed unmerged because it appended to the frozen `BUILD_DIARY.md`; its entry was moved word for word into `docs/diary/entries/2026-11-13-0710-CLAIMS-CHECK.md`.
 
+**Restart progress (2026-12-17 handoff).** Tickets 1–7 are merged (#424–#432). Ticket 8's code is merged (#433: version 0.2.0, `CHANGELOG.md`, `docs/DEMO.md`); it closes with #434 once Louis has run the demo, written his diary entry and an agent has tagged `v0.2.0`.
+
+**Waiting on the owner (not decided):**
+- **Post-release order.** RS-2 puts "notes for the other chats, in batches" (#285) after the release, but three note lines ship below their bars (#435–#437). Louis picks whether to scale notes first, fix the known gaps first, or do the bugs found in ticket 7 first (#438, #439). Options and a recommendation are in `docs/HANDOFF.md`. Until he picks, no post-release ticket starts.
+- **OD-16 licence** (#443).
+- **Restart ticket 4 leftovers**, keep or cut (#442).
+
 ## Resolved during the audit (recorded, not open)
 - **Spike before M1** (owner, 2026-10-27, decision card): validate the AI step on 50 then 100 chats first. Sequence and go/no-go in IMPLEMENTATION_PLAN §12.
 - **Spike closed, M1 next** (owner, 2026-10-27, "we need to learn"). Verdict and lessons in `docs/plans/SPIKE_VERDICT.md`. Run 1 settled OD-05's transport question (direct API, Claude Haiku 5.5, zero timeouts, ~$0.035 per 50 chats). Model choice for M3 stays open until accuracy is scored against the owner-approved answer key.
