@@ -1,8 +1,8 @@
 # Status
 
-**As of 2026-12-13.** What works **on Louis's real chats**, with the number that proves it. Tests on made-up chats are not counted here. The old per-ticket table (197 tickets marked VERIFIED, mostly on synthetic fixtures) is kept unchanged in [`docs/history/STATUS_TICKETS_2026-11-01.md`](docs/history/STATUS_TICKETS_2026-11-01.md).
+**As of 2026-12-17.** What works **on Louis's real chats**, with the number that proves it. Tests on made-up chats are not counted here. The old per-ticket table (197 tickets marked VERIFIED, mostly on synthetic fixtures) is kept unchanged in [`docs/history/STATUS_TICKETS_2026-11-01.md`](docs/history/STATUS_TICKETS_2026-11-01.md).
 
-**Goal of the first release** (owner decision RS-2, [`docs/reviews/OPEN_DECISIONS.md`](docs/reviews/OPEN_DECISIONS.md)): import, browse and search all 1,158 chats, plus good notes for the 40 gold chats. Work goes through the eight restart tickets listed there, one PR each.
+**First release** (owner decision RS-2, [`docs/reviews/OPEN_DECISIONS.md`](docs/reviews/OPEN_DECISIONS.md)): import, browse and search all 1,158 chats, plus notes for the 40 gold chats. Version 0.2.0 is merged on `main` (restart tickets 1–8, CI green, [`CHANGELOG.md`](CHANGELOG.md)). The `v0.2.0` tag waits for Louis to run [`docs/DEMO.md`](docs/DEMO.md) (#434). What comes next is in [`docs/HANDOFF.md`](docs/HANDOFF.md).
 
 ## Works on real chats
 
@@ -16,10 +16,10 @@
 
 ## Not proven on real chats yet
 
-| Area | Latest real number | What's missing | Restart ticket |
+| Area | Latest real number | What's missing | Ticket |
 |---|---|---|---|
-| Browse and search | Used to build the gold sets; no scored check | Shown in the release demo | 8 |
-| Chat notes (AI digest) | Frozen 25-chat scorecard, 15 Dec: status right 68% (was 40%; bar 80%, known gap RS-11), decisions found about 30% (bar 80%, known gap RS-9), open questions found 53–59% (bar 70%, known gap RS-12) with 63–67% of listed ones real (bar 50%), unsupported claims 0.8–1.2 per 10 notes (bar 2, pass) | Category, tags and unsupported claims pass; three parts are owner-accepted known gaps | 8 (release) |
+| Browse and search | Used to build the gold sets; no scored check | Louis's own run of the release demo | #434 |
+| Chat notes (AI digest) | Frozen 25-chat scorecard, final run t7u1 (15 Dec): category right 24 of 24 (pass), approved tags 24 of 24 (pass), unsupported claims 2–3 per 25 notes (bar 5, pass), open questions listed that are real 52–70% (bar 50%, pass). Known gaps the owner accepted: decisions found 8–9 of 43, about 20% (bar 80%, RS-9, #435); status right 17 of 25, 68% (bar 80%, RS-11, #436); open questions found 9–10 of 17 (bar 70%, RS-12, #437) | The release's notes cover the 50 scorecard and gold chats; notes for all 1,158 chats are post-release (#285) | after #434 |
 | Recall CLI, master notes, Ask page, timeline | Synthetic fixtures only | Waits until after the first release | later |
 
 Pass 1 source: [`NOTE-013_LADDER.md`](docs/evaluation/NOTE-013_LADDER.md). About 390 of the 1,158 chats have been through the AI steps; those results live only in the private folder on Louis's PC.
