@@ -13,6 +13,10 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 The GitHub repo is `louishughes/claude-chatgpt-classifier`. `gh` infers it from `git remote -v` when run inside a clone.
 
+**Cloud sessions:** where only `gh api` (REST) works, use the REST forms: create `gh api -X POST repos/louishughes/claude-chatgpt-classifier/issues -f title=... -F body=@file.md -f 'labels[]=needs-triage'`, comment `gh api -X POST .../issues/N/comments -F body=@file.md`, list `gh api '.../issues?state=open&per_page=100'` (this list includes PRs; skip items with a `pull_request` key).
+
+**Ticket IDs:** titles start with a stable ID (`NOTE-043: ...`). Before minting one, find the highest number used for that prefix in issue titles and in `docs/`, and take the next.
+
 ## Legacy tickets in `docs/`
 
 `docs/TICKETS.csv` and `docs/ROADMAP_AND_TICKETS.md` predate this tracker. They are **reference material, not the tracker**: read them for scope, requirement IDs and prior thinking when charting a map or drafting tickets, but don't treat their structure, IDs or blocking edges as current. New and reworked tickets go to GitHub Issues; don't keep the legacy files in sync with them.

@@ -2,7 +2,7 @@
 
 A local, private tool that imports your whole ChatGPT export, keeps every branch and image, lets you browse and search it, and writes evidence-backed notes about each chat (what was decided, what's still open, which project it belongs to). Every claim in a note cites the message it came from. Nothing leaves your computer unless you turn it on.
 
-**Status (2026-12-13):** working code, not yet a release. Import and chat-to-chat links are proven on 1,158 real chats; the AI-written notes are not reliable yet. See [`STATUS.md`](STATUS.md) for the real-chat numbers, and [`docs/reviews/OPEN_DECISIONS.md`](docs/reviews/OPEN_DECISIONS.md) ("Restart decisions") for the plan to a first release.
+**Status (2026-12-17):** version 0.2.0, the first release proven on real chats, is on `main`; the `v0.2.0` tag follows Louis's demo ([`docs/DEMO.md`](docs/DEMO.md), #434). Import and re-import are proven on 1,158 real chats, and links between chats are measured on them (precision 0.95, recall 0.41). AI-written notes are measured on a frozen 25-chat scorecard: three lines pass and three are known gaps the owner accepted. See [`STATUS.md`](STATUS.md) for the numbers, [`CHANGELOG.md`](CHANGELOG.md) for the release notes, and [`docs/HANDOFF.md`](docs/HANDOFF.md) for where the work stands.
 
 ## Start the dashboard
 
@@ -70,7 +70,7 @@ Everything the engine makes lives in `workspace/` inside the project folder, whi
 | `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/adr/` | The product spec, design and architecture decisions |
 | GitHub Issues | The ticket tracker ([`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md)) |
 
-`CLAUDE_CODE_HANDOFF_PROMPT.md` and `docs/HANDOFF_AFTER_AUDIT.md` are the instructions for the October 2026 spec audit. That audit is finished; they are kept as history.
+The current handoff for a new agent is [`docs/HANDOFF.md`](docs/HANDOFF.md). `CLAUDE_CODE_HANDOFF_PROMPT.md` and `docs/HANDOFF_AFTER_AUDIT.md` are the instructions for the October 2026 spec audit. That audit is finished; they are kept as history.
 
 ## Developer setup
 

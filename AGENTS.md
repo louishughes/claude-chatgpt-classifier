@@ -8,18 +8,19 @@
 
 Build a local-first, provenance-preserving knowledge engine that imports source conversations and assets, understands relationships without inventing facts, maintains consistent global classification and temporal decisions, produces traceable Obsidian notes and supports trustworthy search/RAG and future incremental multi-source ingestion.
 
-## Current stage — restart to a first release (owner, 2026-12-13)
+## Current stage — first release done, waiting for the tag (2026-12-17)
 
-The code exists (the engine in `src/knowledge_engine/`, about 64,000 lines). The October spec audit is finished. The owner's restart decisions RS-1..RS-7 in `docs/reviews/OPEN_DECISIONS.md` govern the work now:
+The code exists (the engine in `src/knowledge_engine/`, about 64,000 lines). The October spec audit is finished. The owner's restart decisions RS-1..RS-12 in `docs/reviews/OPEN_DECISIONS.md` govern the work. Restart tickets 1–8 are merged: version 0.2.0 is on `main` with CI green. **The only open restart step is #434**: Louis runs `docs/DEMO.md` and writes his own diary entry, then an agent tags `v0.2.0`. `docs/HANDOFF.md` is the current handoff.
 
-- **No new features** until restart ticket 8 is done. New ideas go on a "later" list.
-- **One build thread at a time, one ticket per PR**, in the order listed under "Restart decisions".
+- **No new features** until #434 is closed. After that the order is RS-13: the known gaps #435, #436, #437, then notes for all chats (#285). New ideas go on `docs/plans/LATER.md` or a `needs-triage` issue, not into code.
+- **One build thread at a time, one ticket per PR.**
 - **A ticket is done only when its finish line is shown on real chats on the owner's PC**, with counts saved to the repo. Synthetic tests are necessary but do not close a ticket.
-- **The 25-chat scorecard is frozen once its baseline is saved.** Re-score the same chats after every fix, with scorer sessions independent of the output they score.
+- **The 25-chat scorecard is frozen** (`docs/evaluation/SCORECARD.md`). Re-score the same chats after every note fix, with two scorer sessions independent of the output they score. Three lines ship as owner-accepted known gaps (RS-9, RS-11, RS-12); their fixes are #435–#437.
+- **Real-chat work runs on Louis's PC** (`V:\Programming\ChatGPT_Classifier`, private outputs under its git-ignored `private/` and `workspace/`), never in the cloud container, and never creates folders next to it.
 
 ### Reading order for a new session
 
-1. Root `CLAUDE.md`, this file, `README.md` and `STATUS.md`.
+1. `docs/HANDOFF.md`, root `CLAUDE.md`, this file, `README.md` and `STATUS.md`.
 2. `docs/reviews/OPEN_DECISIONS.md`, at least "Restart decisions".
 3. The GitHub Issue for your ticket, then the specs it touches (`docs/PRD.md`, `docs/DATA_MODEL_AND_CONTRACTS.md`, `docs/ARCHITECTURE.md`, `docs/adr/`).
 4. The latest entries in `docs/diary/entries/`.
