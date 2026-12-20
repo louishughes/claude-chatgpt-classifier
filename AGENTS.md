@@ -12,7 +12,7 @@ Build a local-first, provenance-preserving knowledge engine that imports source 
 
 The code exists (the engine in `src/knowledge_engine/`, about 64,000 lines). The October spec audit is finished. The owner's restart decisions RS-1..RS-12 in `docs/reviews/OPEN_DECISIONS.md` govern the work. Restart tickets 1–8 are merged: version 0.2.0 is on `main` with CI green. **The only open restart step is #434**: Louis runs `docs/DEMO.md` and writes his own diary entry, then an agent tags `v0.2.0`. `docs/HANDOFF.md` is the current handoff.
 
-- **No new features** until #434 is closed **and** Louis has picked the post-release order (the options are in `docs/HANDOFF.md`). New ideas go on `docs/plans/LATER.md` or a `needs-triage` issue, not into code.
+- **No new features** until #434 is closed. After that the order is RS-13: the known gaps #435, #436, #437, then notes for all chats (#285). New ideas go on `docs/plans/LATER.md` or a `needs-triage` issue, not into code.
 - **One build thread at a time, one ticket per PR.**
 - **A ticket is done only when its finish line is shown on real chats on the owner's PC**, with counts saved to the repo. Synthetic tests are necessary but do not close a ticket.
 - **The 25-chat scorecard is frozen** (`docs/evaluation/SCORECARD.md`). Re-score the same chats after every note fix, with two scorer sessions independent of the output they score. Three lines ship as owner-accepted known gaps (RS-9, RS-11, RS-12); their fixes are #435–#437.

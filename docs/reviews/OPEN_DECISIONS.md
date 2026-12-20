@@ -42,6 +42,7 @@ Louis answered the seven decisions in the deep-dive report "ChatGPT Classifier d
 | **RS-10** (15 Dec) | **A chat that ends asking the user to choose or confirm is open** until the user answers (decision card, 2026-12-15 13:16 UTC). | New ending `awaits_user` in `digest/ending.py`. A plain offer of more help still reads as settled. The same answer approved removing the status rule that wrongly flipped 4 scorecard chats, and changing the status tests that pinned the old rules. |
 | **RS-11** (15 Dec) | **Ship the new status rules at 68% as a known gap.** After three fix attempts, status right went from 40% to 68% (decision card, 2026-12-15 16:29 UTC). | Amends RS-5 like RS-9: the release may ship with line 3 below its bar, stated as a known gap. More digested chats read as open (39% vs 27%), and some of them will be finished chats. |
 | **RS-12** (15 Dec) | **Open questions "found" ships as a known gap** (decision card, 2026-12-15 21:20 UTC). After two fixes the "real" part passes (17–18 of 27) but "found" stays at 9–10 of 17 (bar 70%). | Amends RS-5 like RS-9 and RS-11: line 2's "found" part may ship below its bar. The answer key is not changed; the remaining misses need better model coverage, after the release. |
+| **RS-13** (20 Dec) | **After 0.2.0 is tagged, close the known gaps first** (decision card, 2026-12-20 13:06 UTC; option C of three, against the agent's recommendation B). | #435 (decisions found), #436 (status right) and #437 (open questions found) come before scaling notes to all 1,158 chats (#285). Each is its own ticket with 3 fix attempts, scored on the frozen 25-chat scorecard. Amends RS-2's order: #285 waits until those three close or Louis accepts them again as gaps. |
 | **RS-H1** | **Stop writing `.agent-history/` session logs** (audit N8). | The build diary (`docs/diary/entries/`) and GitHub Issues are the record. Existing `.agent-history/` files stay as history. |
 | **RS-H2** | **Agents may correct the stale lines in `AGENTS.md`** (audit N7). | Only the stale lines (the "Gate 0" banner, the one-fix-attempt rule, "owner approves the gold set"). The guardrails' meaning does not change. |
 
@@ -59,7 +60,7 @@ Louis answered the seven decisions in the deep-dive report "ChatGPT Classifier d
 **Restart progress (2026-12-17 handoff).** Tickets 1–7 are merged (#424–#432). Ticket 8's code is merged (#433: version 0.2.0, `CHANGELOG.md`, `docs/DEMO.md`); it closes with #434 once Louis has run the demo, written his diary entry and an agent has tagged `v0.2.0`.
 
 **Waiting on the owner (not decided):**
-- **Post-release order.** RS-2 puts "notes for the other chats, in batches" (#285) after the release, but three note lines ship below their bars (#435–#437). Louis picks whether to scale notes first, fix the known gaps first, or do the bugs found in ticket 7 first (#438, #439). Options and a recommendation are in `docs/HANDOFF.md`. Until he picks, no post-release ticket starts.
+- ~~**Post-release order.**~~ Decided 20 Dec as RS-13: known gaps first.
 - **OD-16 licence** (#443).
 - **Restart ticket 4 leftovers**, keep or cut (#442).
 

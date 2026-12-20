@@ -1,6 +1,6 @@
 # CLAUDE.md — Knowledge Engine / Claude Code Repository Rules
 
-> **Status (2026-12-17):** release 0.2.0 is merged on `main` (restart tickets 1–8 done) and waits only for Louis's demo and the `v0.2.0` tag (#434). Work follows the owner's restart decisions RS-1..RS-12 in `docs/reviews/OPEN_DECISIONS.md`: one ticket per PR, a ticket is done only when its finish line is shown on real chats with counts saved to the repo, and nothing after the release starts until Louis picks the order. **First instruction:** read `docs/HANDOFF.md`, then `AGENTS.md`, `README.md` and `STATUS.md`.
+> **Status (2026-12-17):** release 0.2.0 is merged on `main` (restart tickets 1–8 done) and waits only for Louis's demo and the `v0.2.0` tag (#434). Work follows the owner's restart decisions RS-1..RS-12 in `docs/reviews/OPEN_DECISIONS.md`: one ticket per PR, a ticket is done only when its finish line is shown on real chats with counts saved to the repo, and after the tag the known gaps come first (RS-13: #435, #436, #437, then #285). **First instruction:** read `docs/HANDOFF.md`, then `AGENTS.md`, `README.md` and `STATUS.md`.
 
 ## 1. Repository layout and authority
 

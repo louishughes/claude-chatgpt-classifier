@@ -20,10 +20,7 @@ The Knowledge Engine (`src/knowledge_engine/`) imports Louis's whole ChatGPT exp
 ## 3. Waiting on Louis
 
 1. **Run the demo and write a diary entry** (#434). Then the agent tags `v0.2.0` on the demoed commit, publishes a GitHub release from the `[0.2.0]` entry of `CHANGELOG.md`, and moves "Browse and search" in `STATUS.md` to "Works on real chats".
-2. **Pick the post-release order.** Nothing after the release starts until he does. The options:
-   - **A. Scale notes now (RS-2 as written).** Run #285: notes for all 1,158 chats in batches sized to the subscription. Notes carry the three known gaps.
-   - **B. Fix the two note bugs, then scale (recommended).** #438 (accepted proposals still show "open") and #439 (a complaint shown as "Ruled out") are small and affect every note. Fixing them before #285 avoids regenerating 1,158 notes later. Then #441 (a counts-only keyword check).
-   - **C. Close the known gaps first.** #435, #436, #437 before #285. Highest quality, slowest: three fix attempts already failed on decisions found.
+2. ~~Pick the post-release order.~~ **Decided 20 Dec (RS-13): close the known gaps first.** After the tag, the order is #435 (decisions found), #436 (status right), #437 (open questions found), one ticket per PR, each with 3 fix attempts and scored on the frozen 25-chat scorecard. Notes for all 1,158 chats (#285) wait until those close, or until Louis accepts a gap again. The two note bugs (#438, #439) stay `needs-triage`; ask Louis before slotting them in.
 3. **Licence** (#443, OD-16) and **keep or cut the restart ticket 4 leftovers** (#442). Neither blocks anything.
 
 ## 4. Open tickets (GitHub Issues)
@@ -31,10 +28,10 @@ The Knowledge Engine (`src/knowledge_engine/`) imports Louis's whole ChatGPT exp
 | Issue | What | Label |
 |---|---|---|
 | #434 OPS-012 | Tag `v0.2.0` after Louis's demo; closes restart ticket 8 | ready-for-human |
-| #285 NOTE-013 | Notes for all 1,158 chats in batches (RS-2's post-release step) | ready-for-agent, after #434 and the order choice |
-| #435 EXT-011 | Decisions found 20% → 80% (known gap RS-9) | needs-triage |
-| #436 NOTE-041 | Status right 68% → 80% (known gap RS-11) | needs-triage |
-| #437 NOTE-042 | Open questions found → 70% (known gap RS-12) | needs-triage |
+| #285 NOTE-013 | Notes for all 1,158 chats in batches (RS-2's post-release step) | ready-for-agent, after #435–#437 (RS-13) |
+| #435 EXT-011 | Decisions found 20% → 80% (known gap RS-9) | ready-for-agent, after #434 (RS-13 order) |
+| #436 NOTE-041 | Status right 68% → 80% (known gap RS-11) | ready-for-agent, after #434 (RS-13 order) |
+| #437 NOTE-042 | Open questions found → 70% (known gap RS-12) | ready-for-agent, after #434 (RS-13 order) |
 | #438 EXT-012 | Accepted proposals still show as open | needs-triage, bug |
 | #439 EXT-013 | "X is missing" shows as "Ruled out" | needs-triage, bug |
 | #440 NOTE-043 | Related chats in the rich note cite their evidence | needs-triage |
@@ -43,7 +40,7 @@ The Knowledge Engine (`src/knowledge_engine/`) imports Louis's whole ChatGPT exp
 | #443 OPS-013 | Choose a licence (OD-16) | ready-for-human |
 | #408 ING-016 | `ke remove-doc` (pre-restart feature, paused by RS-1) | ready-for-agent, paused |
 
-When Louis picks an order, relabel the chosen tickets `ready-for-agent` and the rest stay `needs-triage`.
+Order after the tag (RS-13): #435, then #436, then #437, then #285.
 
 ## 5. How the work runs
 
@@ -72,4 +69,4 @@ When Louis picks an order, relabel the chosen tickets `ready-for-agent` and the 
 
 If #434 is still open: nothing to build. Ask Louis whether he has run the demo; if he has and his diary entry is merged, tag `v0.2.0` (`git tag -a v0.2.0 fb4d1a5 -m "0.2.0: first release proven on real chats"`, push the tag, create the GitHub release) and update `STATUS.md` and this page.
 
-If #434 is closed: start the first ticket in the order Louis picked (section 3). If he hasn't picked, ask him once with a decision card, recommending option B.
+If #434 is closed: start #435 (decisions found). Read its issue and the restart ticket 7 decisions diary entry first; the three earlier attempts are why worked examples and a held-out set are suggested.
